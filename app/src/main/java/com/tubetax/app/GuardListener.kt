@@ -113,7 +113,9 @@ class GuardListener : NotificationListenerService() {
     private fun updateForeground() {
         if (!Usage.hasAccess(this)) return
         val now = System.currentTimeMillis()
-        val events = getSystemService(UsageStatsManager::class.java).queryEvents(lastEventQuery, now)
+        // Android files these events a moment after their timestamp, so re-read the last 30 s each time
+        // (replaying them in order always ends in the right state).
+        val events = getSystemService(UsageStatsManager::class.java).queryEvents(lastEventQuery - 30_000, now)
         lastEventQuery = now
         val e = UsageEvents.Event()
         while (events.hasNextEvent()) {
