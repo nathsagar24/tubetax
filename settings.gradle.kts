@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "TubeTax"
 include(":app")
+include(":fakeyoutube")

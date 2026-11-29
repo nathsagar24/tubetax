@@ -24,7 +24,7 @@ jobs:
       - name: Build, unit tests, lint
         env:
           TUBETAX_KEYSTORE_PASSWORD: ${{ secrets.TUBETAX_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease :fakeyoutube:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

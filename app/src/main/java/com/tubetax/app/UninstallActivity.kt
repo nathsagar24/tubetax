@@ -11,15 +11,22 @@ import androidx.appcompat.app.AppCompatActivity
 /** Shown when you try to uninstall / disable TubeTax, or tap "Uninstall TubeTax" in the app. */
 class UninstallActivity : AppCompatActivity() {
 
+    /** Leave to the home screen, not back to the Settings page we covered (it would just trigger again). */
+    private fun goHome() {
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_block)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = finish()
+            override fun handleOnBackPressed() = goHome()
         })
         findViewById<Button>(R.id.btnClose).apply {
             text = "Never mind, keep TubeTax"
-            setOnClickListener { finish() }
+            setOnClickListener { goHome() }
         }
     }
 

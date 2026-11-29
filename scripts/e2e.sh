@@ -65,6 +65,24 @@ adb shell am start -a android.settings.SETTINGS; sleep 4
 t=$(top_activity); echo "$t"
 check "normal Settings still usable" '[[ "$t" != *tubetax* ]]'
 
+echo "=== Strict mode on (stand-in) YouTube ==="
+if adb install -r fakeyoutube/build/outputs/apk/debug/fakeyoutube-debug.apk; then
+  adb shell monkey -p com.google.android.youtube -c android.intent.category.LAUNCHER 1 >/dev/null
+  sleep 20
+  t=$(top_activity); echo "after 20s: $t"
+  check "YouTube usable while under the limit" '[[ "$t" == *com.google.android.youtube* ]]'
+  sleep 70
+  t=$(top_activity); echo "after 90s: $t"
+  adb exec-out screencap -p > "$OUT/11_youtube_blocked.png"
+  check "YouTube blocked once the 1-minute limit is used" '[[ "$t" == *BlockActivity* ]]'
+  adb shell monkey -p com.google.android.youtube -c android.intent.category.LAUNCHER 1 >/dev/null
+  sleep 6
+  t=$(top_activity); echo "reopen: $t"
+  check "reopening YouTube is blocked again immediately" '[[ "$t" == *BlockActivity* ]]'
+else
+  echo "SKIP: could not install stand-in YouTube (real one preinstalled?)"
+fi
+
 echo "=== Collect ==="
 for f in $(adb exec-out run-as $PKG ls files/shots 2>/dev/null); do
   adb exec-out run-as $PKG cat "files/shots/$f" > "$OUT/$f"

@@ -72,8 +72,8 @@ class GuardService : AccessibilityService() {
         val now = SystemClock.uptimeMillis()
         if (now - lastIntercept < 1500) return
         lastIntercept = now
-        performGlobalAction(GLOBAL_ACTION_BACK)
-        performGlobalAction(GLOBAL_ACTION_HOME)
+        // Cover the screen directly. (Pressing Home first makes Android hold back
+        // activity starts for ~5 s, so the cover would never show up.)
         startActivity(
             Intent(this, UninstallActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -92,7 +92,6 @@ class GuardService : AccessibilityService() {
         when {
             s.remainingMs <= 0 -> {
                 if (p.strict) {
-                    performGlobalAction(GLOBAL_ACTION_HOME)
                     startActivity(
                         Intent(this, BlockActivity::class.java)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

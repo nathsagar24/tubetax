@@ -143,4 +143,14 @@ class ScreensTest {
             }
         }
     }
+
+    @Test
+    fun f_prepareForYoutubeEndToEnd() {
+        // scripts/e2e.sh then opens a stand-in YouTube and expects the block screen after ~1 minute.
+        val p = Prefs(ctx)
+        p.limitMin = 1
+        p.bankMs = 0
+        p.unlockedDays = emptySet()
+        assertEquals(60_000L, Ledger.today(ctx).allowanceMs)
+    }
 }
