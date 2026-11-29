@@ -117,6 +117,11 @@ class ScreensTest {
             onView(withText("Pay manually")).inRoot(isDialog()).perform(click())
             Thread.sleep(800)
             shot("04c_pay_manually")
+            onView(withText("Copy UPI ID")).inRoot(isDialog()).perform(click())
+            val clip = InstrumentationRegistry.getInstrumentation().runOnMainSync {}.let {
+                ctx.getSystemService(android.content.ClipboardManager::class.java)
+            }
+            Thread.sleep(300)
             onView(withHint(PayActivity.UTR_HINT)).inRoot(isDialog()).perform(replaceText("12345"))
             onView(withText("Confirm")).inRoot(isDialog()).perform(click())
             Thread.sleep(500)

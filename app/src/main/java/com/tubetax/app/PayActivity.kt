@@ -9,7 +9,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -158,9 +158,21 @@ class PayActivity : AppCompatActivity() {
             inputType = InputType.TYPE_CLASS_NUMBER
             maxLines = 1
         }
-        val box = FrameLayout(this).apply {
-            setPadding(60, 20, 60, 0)
-            addView(input, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val copy = com.google.android.material.button.MaterialButton(
+            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
+            text = "Copy UPI ID"
+            setOnClickListener {
+                getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText("UPI ID", p.payeeVpa))
+                Toast.makeText(this@PayActivity, "UPI ID copied: ${p.payeeVpa}", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(60, 10, 60, 0)
+            addView(copy, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Pay ₹$amount manually")
@@ -171,17 +183,11 @@ class PayActivity : AppCompatActivity() {
             )
             .setView(box)
             .setPositiveButton("Confirm", null)
-            .setNeutralButton("Copy UPI ID", null)
             .setNegativeButton("Cancel") { _, _ -> finish() }
             .setOnCancelListener { finish() }
             .create()
         dialog.setOnShowListener {
-            // Keep the dialog open for both buttons (default would close it).
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("UPI ID", p.payeeVpa))
-                Toast.makeText(this, "UPI ID copied: ${p.payeeVpa}", Toast.LENGTH_SHORT).show()
-            }
+            // Keep the dialog open on a bad UTR (default would close it).
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val utr = input.text.toString().trim()
                 if (!isValidUtr(utr)) {
