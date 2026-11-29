@@ -78,8 +78,9 @@ object PaymentScreen {
         val plain = amount.toString()
         val grouped = indianGrouping(amount)
         val forms = listOf(plain, grouped).distinct().joinToString("|") { Regex.escape(it) }
-        // Text read from an image often garbles "₹" (into "z", "%", "2"…), so there the number alone must stand apart.
-        return if (loose) Regex("(?<![\\d.,])($forms)(\\.00?)?(?![\\d,])")
+        // Text read from an image garbles "₹" (seen: "7", "F"; also "z", "%", "2", "?"), so there the number
+        // may carry one such character in front but must otherwise stand apart.
+        return if (loose) Regex("(?<![\\d.,])(?:[₹z7%2f*?¥])?($forms)(\\.00?)?(?![\\d,])")
         else Regex("(₹|rs\\.?|inr|debited by|debited for|debited with|amount|amt)\\s*:?\\s*($forms)(\\.00?)?(?![\\d,])")
     }
 
@@ -99,6 +100,7 @@ object PaymentScreen {
         var t = text.lowercase()
         if (loose) {
             // Re-join a 12-digit ID split into 3- or 4-digit groups.
+            t = t.replace("upl ", "upi ")   // "UPI" is often read as "UPl"
             t = Regex("(?<!\\d)(\\d{3,4})[ ](\\d{3,4})[ ](\\d{3,4})(?:[ ](\\d{3}))?(?!\\d)").replace(t) { m ->
                 val joined = m.groupValues.drop(1).joinToString("")
                 if (joined.length == 12) joined else m.value

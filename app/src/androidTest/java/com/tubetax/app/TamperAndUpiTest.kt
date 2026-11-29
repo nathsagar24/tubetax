@@ -150,6 +150,11 @@ class TamperAndUpiTest {
         val ocr = "Completed\nZ999\nPaid to Friend\nfriend@okicici\nUPI transaction ID\n4321 9876 5432\nGoogle transaction ID CICAgOj"
         assertEquals("432198765432", PaymentScreen.findUtr(ocr, 999, "friend@okicici", "Friend", loose = true))
         assertNull("strict mode needs ₹", PaymentScreen.findUtr(ocr, 999, "friend@okicici", "Friend"))
+        // Real misreads seen on the emulator: "₹999" → "7999", "₹99" → "F99", "UPI" → "UPl".
+        val seen = "Completed|7999|Paid to Friend|friend@okicici|UPl transaction ID|518812345678".replace('|', '\n')
+        assertEquals("518812345678", PaymentScreen.findUtr(seen, 999, "friend@okicici", "Friend", loose = true))
+        assertNull(PaymentScreen.findUtr(seen.replace("7999", "F99"), 999, "friend@okicici", "Friend", loose = true))
+        assertNull("₹99 receipt for a ₹999 payment", PaymentScreen.findUtr(seen.replace("7999", "799"), 999, "friend@okicici", "Friend", loose = true))
         assertNull("other amount", PaymentScreen.findUtr(ocr.replace("Z999", "Z9990"), 999, "friend@okicici", "Friend", loose = true))
         assertNull("other payee", PaymentScreen.findUtr(ocr, 999, "else@ybl", "Someone", loose = true))
         assertNull("failed", PaymentScreen.findUtr(ocr.replace("Completed", "Payment failed"), 999, "friend@okicici", "Friend", loose = true))
