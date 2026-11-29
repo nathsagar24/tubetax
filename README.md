@@ -1,5 +1,9 @@
 # TubeTax — a YouTube budget with a UPI penalty
 
+[![Watch the TubeTax demo (3:47)](docs/demo-poster.jpg)](docs/TubeTax-demo.mp4)
+
+**[▶ Watch the demo (3:47)](docs/TubeTax-demo.mp4)**: install, setup, rules, YouTube blocked in a browser, paying to unlock, Pay by QR, and uninstall protection, filmed on an Android 14 emulator. The APK and this video are also attached to every [release](../../releases/latest).
+
 ## How it works
 - **Daily limit**: you get N minutes of YouTube a day.
 - **Rollover**: minutes you don't use are saved (capped, default 300 min) and added to later days.
@@ -31,3 +35,6 @@ Locally: open in Android Studio, or `./gradlew assembleDebug`.
 - Not counted: YouTube Music app, modded YouTube apps.
 - Uninstall protection can be bypassed via Safe Mode, `adb`, or factory reset.
 - Manual-payment SMS check is tuned to common Indian bank formats; if yours isn't recognised, open an issue with the SMS text.
+
+## Re-filming the demo
+`scripts/demo.sh` taps through the app on an emulator and records each scene. Push the commit to the `demo-video` branch and the **demo-video** workflow films it; the clips land on the `demo-output` branch, ready to edit into `docs/TubeTax-demo.mp4`.

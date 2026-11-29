@@ -89,4 +89,4 @@ jobs:
         run: |
           TAG="v1.0.${{ github.run_number }}"
           cp app/build/outputs/apk/release/app-release.apk TubeTax.apk
-          gh release create "$TAG" TubeTax.apk --title "TubeTax $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
+          gh release create "$TAG" TubeTax.apk docs/TubeTax-demo.mp4 --title "TubeTax $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
