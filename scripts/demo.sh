@@ -17,7 +17,7 @@ tap_text() {  # tap_text "Label" [contains]
 }
 scroll_down() { adb shell input swipe 540 1100 540 450 400; sleep 0.8; }
 hide_kb() { adb shell dumpsys input_method | grep -q "mInputShown=true" && adb shell input keyevent KEYCODE_BACK; sleep 0.8; }
-scroll_up() { adb shell input swipe 540 700 540 1600 400; sleep 0.8; }
+scroll_up() { adb shell input swipe 540 500 540 1500 300; sleep 0.5; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
 type_into() {  # type_into id:fieldId "value"
   tap_text "$1" || return
@@ -68,7 +68,7 @@ adb shell cmd notification allow_listener $PKG/$PKG.GuardListener
 
 tap_text "3. Allow display over other apps" contains; sleep 2
 tap_text "TubeTax"; sleep 1.5
-tap_text "class:android.widget.Switch"; sleep 1.5
+tap_text "Allow display over other apps" || tap_text "class:android.widget.Switch"; sleep 1.5
 back; open_app
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 
@@ -96,6 +96,7 @@ rec_stop
 # ---------- 04 uninstall protection ----------
 rec_start 04_protection
 tap_text id:btnFinishSetup; sleep 1.5
+for i in 1 2 3 4 5 6; do scroll_up; done
 tap_text id:btnAdmin; sleep 2.5
 scroll_down
 tap_text "Activate" contains; sleep 2
@@ -140,7 +141,7 @@ tap_text "Pay by QR"; sleep 3
 tap_text "Save QR"; sleep 3
 # The UPI app's "payment successful" notification arrives → TubeTax confirms it.
 adb shell am start -n com.tubetax.fakeupi/.ReceiptActivity \
-  --es text "Payment successful ₹150 paid to Friend friend@okicici UPI transaction ID 533412345678" >/dev/null
+  --es text "'Payment successful ₹150 paid to Friend friend@okicici UPI transaction ID 533412345678'" >/dev/null
 sleep 5
 open_app; sleep 3
 scroll_down; sleep 2
