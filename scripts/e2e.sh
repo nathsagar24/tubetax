@@ -74,6 +74,8 @@ echo "=== Strict mode on YouTube ==="
 if adb shell pm list packages | grep -q "package:com.google.android.youtube$" \
    || adb install -r fakeyoutube/build/outputs/apk/debug/fakeyoutube-debug.apk; then
   adb shell pm list packages --show-versioncode com.google.android.youtube
+  # Skip YouTube's own first-launch "allow notifications?" prompt.
+  adb shell pm grant com.google.android.youtube android.permission.POST_NOTIFICATIONS || true
   adb shell monkey -p com.google.android.youtube -c android.intent.category.LAUNCHER 1 >/dev/null
   sleep 20
   t=$(top_activity); echo "after 20s: $t"
