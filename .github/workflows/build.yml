@@ -26,7 +26,10 @@ jobs:
       - name: Build, unit tests, lint
         env:
           TUBETAX_KEYSTORE_PASSWORD: ${{ secrets.TUBETAX_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease :fakeyoutube:assembleDebug
+        run: |
+          T="testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease :fakeyoutube:assembleDebug"
+          # Robolectric downloads an Android runtime on first use; retry once if Maven Central hiccups.
+          ./gradlew --no-daemon $T || (sleep 20 && ./gradlew --no-daemon $T)
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
