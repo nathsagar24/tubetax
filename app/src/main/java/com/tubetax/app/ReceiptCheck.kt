@@ -27,7 +27,10 @@ object ReceiptCheck {
             done(Result.Rejected("Couldn't open that picture.")); return
         }
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(input)
-            .addOnSuccessListener { text -> done(judge(ctx, text.text, pend)) }
+            .addOnSuccessListener { text ->
+                Log.i("TubeTax", "receipt text: " + text.text.replace('\n', '|').take(300))
+                done(judge(ctx, text.text, pend))
+            }
             .addOnFailureListener { e ->
                 Log.w("TubeTax", "receipt OCR failed", e)
                 done(Result.Rejected("Couldn't read that picture."))
