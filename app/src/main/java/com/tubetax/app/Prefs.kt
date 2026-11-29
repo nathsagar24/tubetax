@@ -154,6 +154,18 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("armed", false)
         set(v) = sp.edit().putBoolean("armed", v).apply()
 
+    /** Finished days, oldest first (last 90). */
+    var history: List<DayRecord>
+        get() {
+            val arr = JSONArray(sp.getString("history", "[]"))
+            return (0 until arr.length()).map { DayRecord.fromJson(arr.getJSONObject(it)) }
+        }
+        set(v) {
+            val arr = JSONArray()
+            v.forEach { arr.put(it.toJson()) }
+            sp.edit().putString("history", arr.toString()).apply()
+        }
+
     var lastUpiPackage: String?
         get() = sp.getString("lastUpiPkg", null)
         set(v) = sp.edit().putString("lastUpiPkg", v).apply()

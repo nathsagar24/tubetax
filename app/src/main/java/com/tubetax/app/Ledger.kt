@@ -23,7 +23,7 @@ data class TodayStatus(
 object Ledger {
 
     fun closeFinishedDays(ctx: Context): List<Penalty> =
-        closeFinishedDays(ctx, Usage.today()) { youtubeMsForDay(ctx, it) }
+        closeFinishedDays(ctx, Usage.today(), { Prefs(ctx).browserYoutubeMs(it) }) { youtubeMsForDay(ctx, it) }
 
     /** App time (from Android's usage log) + browser time (from the guard). */
     fun youtubeMsForDay(ctx: Context, day: Long): Long =
@@ -31,7 +31,9 @@ object Ledger {
 
     /** Testable core: `usageFor(day)` gives YouTube ms watched on that epoch day. */
     @Synchronized
-    fun closeFinishedDays(ctx: Context, today: Long, usageFor: (Long) -> Long): List<Penalty> {
+    fun closeFinishedDays(
+        ctx: Context, today: Long, browserFor: (Long) -> Long = { 0L }, usageFor: (Long) -> Long,
+    ): List<Penalty> {
         val p = Prefs(ctx)
         if (!p.configured) return emptyList()
         if (p.lastClosedDay < 0) p.lastClosedDay = today - 1
@@ -40,11 +42,13 @@ object Ledger {
         val all = p.penalties.toMutableList()
         var bank = p.bankMs
         var d = p.lastClosedDay + 1
+        val history = p.history.toMutableList()
         while (d < today) {
             applyPendingRulesIfDue(p, d)
             val used = usageFor(d)
             val limit = p.limitMin * 60_000L
             val cap = p.maxBankMin * 60_000L
+            val bankBefore = bank
             if (used <= limit) {
                 bank = minOf(cap, bank + (limit - used))
             } else {
@@ -61,9 +65,12 @@ object Ledger {
                     }
                 }
             }
+            history.removeAll { it.day == d }
+            history += DayRecord(d, used, minOf(used, browserFor(d)), limit, bank - bankBefore)
             p.lastClosedDay = d
             d++
         }
+        p.history = history.sortedBy { it.day }.takeLast(90)
         applyPendingRulesIfDue(p, today)
         p.bankMs = bank
         p.penalties = all

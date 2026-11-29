@@ -184,6 +184,57 @@ class LedgerTest {
     }
 
     @Test
+    fun finishedDaysAreRecordedInHistory() {
+        val p = Prefs(ctx)
+        p.lastClosedDay = today - 3
+        val browser = mapOf(today - 2 to min(5), today - 1 to min(30))
+        Ledger.closeFinishedDays(ctx, today, { d -> browser[d] ?: 0L }) { d ->
+            min(if (d == today - 2) 20 else 70) // 20m (5 in browser), then 70m (30 in browser)
+        }
+        val h = p.history
+        assertEquals(listOf(today - 2, today - 1), h.map { it.day })
+        assertEquals(min(5), h[0].browserMs)
+        assertEquals(min(15), h[0].appMs)
+        assertEquals(min(40), h[0].bankDeltaMs)       // 20m of 60m → saved 40m
+        assertEquals(-min(10), h[1].bankDeltaMs)      // 70m of 60m → 10m taken from the bank
+        assertEquals(min(30), p.bankMs)
+        assertTrue(h[0].withinLimit)
+    }
+
+    @Test
+    fun weekAndFeedSummaries() {
+        val p = Prefs(ctx)
+        val m = 60_000L
+        p.history = listOf(
+            DayRecord(today - 3, 20 * m, 5 * m, 60 * m, 40 * m),
+            DayRecord(today - 2, 90 * m, 0, 60 * m, -30 * m),
+            DayRecord(today - 1, 75 * m, 15 * m, 60 * m, -10 * m),
+        )
+        p.penalties = listOf(Penalty(today - 1, 100, "due"), Penalty(today - 2, 100, "unlock", "999988887777"))
+        val w = Insights.week(ctx, today, 10 * m to 2 * m)
+        assertEquals(7, w.days.size)
+        assertEquals(Insights.Kind.KEPT, w.days[3].kind)        // today-3
+        assertEquals(Insights.Kind.UNLOCKED, w.days[4].kind)    // today-2
+        assertEquals(Insights.Kind.PENALTY, w.days[5].kind)     // today-1
+        assertEquals(Insights.Kind.NO_DATA, w.days[0].kind)
+        assertEquals(2, w.daysKept)                             // today-3 and today
+        assertEquals(4, w.daysCounted)
+        assertEquals(0L, w.bankDeltaMs)
+        assertEquals(200, w.costRs)
+        assertEquals((20 + 90 + 75 + 12) * m, w.totalMs)
+        assertEquals((5 + 15 + 2) * m, w.browserMs)
+
+        val feed = Insights.feed(ctx)
+        assertEquals("Over the limit, unpaid", feed[0].title)
+        assertTrue(feed[0].payable != null)
+        assertTrue(feed.any { it.title == "Unlocked for the night" && it.detail.endsWith("…7777") })
+        assertTrue(feed.any { it.title == "Saved 40m" && it.amount == "+40m" })
+        assertTrue(feed.any { it.title == "Used 30m of saved time" })
+        val sameMonth = java.time.LocalDate.ofEpochDay(today - 2).month == java.time.LocalDate.ofEpochDay(today).month
+        assertEquals(if (sameMonth) 100 else 0, Insights.paidThisMonth(ctx, today))
+    }
+
+    @Test
     fun markingPenaltyPaidClearsIt() {
         val p = Prefs(ctx)
         p.lastClosedDay = today - 2

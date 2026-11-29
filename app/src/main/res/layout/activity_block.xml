@@ -1,21 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center" android:padding="32dp"
-    android:background="#1A1A1A">
+    android:orientation="vertical" android:gravity="center_horizontal"
+    android:paddingHorizontal="24dp" android:paddingTop="96dp" android:paddingBottom="28dp"
+    android:background="@color/tt_navy" android:fitsSystemWindows="true">
 
     <TextView android:id="@+id/tvBlockEmoji" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="⏰" android:textSize="64sp" />
+        android:text="0m" android:fontFamily="monospace" android:textStyle="bold"
+        android:textSize="56sp" android:textColor="@color/tt_amber" />
     <TextView android:id="@+id/tvBlockTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="12dp" android:text="YouTube time's up for today"
-        android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold" android:gravity="center" />
+        android:layout_marginTop="12dp" android:text="That's today's YouTube"
+        android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" android:gravity="center" />
     <TextView android:id="@+id/tvBlockInfo" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_marginTop="12dp"
-        android:textColor="#CCCCCC" android:gravity="center" />
+        android:textSize="15sp" android:lineSpacingExtra="3dp"
+        android:textColor="@color/tt_on_navy_muted" android:gravity="center" />
 
-    <Button android:id="@+id/btnPayUnlock" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="32dp" />
-    <Button android:id="@+id/btnClose" style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="OK, I'll stop" android:textColor="#FFFFFF" />
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnClose"
+        android:layout_width="match_parent" android:layout_height="58dp"
+        android:text="OK, I'll stop" android:textSize="16sp"
+        android:textColor="@color/tt_navy" app:backgroundTint="@color/tt_amber" app:cornerRadius="16dp" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnPayUnlock"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent" android:layout_height="58dp" android:layout_marginTop="10dp"
+        android:textSize="15sp" android:textColor="#FFFFFF"
+        app:strokeColor="#5B6B85" app:cornerRadius="16dp" />
 </LinearLayout>

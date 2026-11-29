@@ -1,0 +1,11 @@
+<resources>
+    <color name="tt_bg">#F5F6F8</color>
+    <color name="tt_navy">#0B1F3A</color>
+    <color name="tt_muted">#4A5568</color>
+    <color name="tt_on_navy_muted">#C7D2E3</color>
+    <color name="tt_amber">#F59E0B</color>
+    <color name="tt_red">#B91C1C</color>
+    <color name="tt_blue">#1D4ED8</color>
+    <color name="tt_slate">#64748B</color>
+    <color name="tt_track">#23395B</color>
+</resources>

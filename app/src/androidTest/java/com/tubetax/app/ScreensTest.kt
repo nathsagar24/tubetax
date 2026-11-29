@@ -84,6 +84,7 @@ class ScreensTest {
     @Test
     fun b_badUpiIdIsRejectedAndChangesWaitForTomorrow() {
         ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withId(R.id.navRules)).perform(click())
             type(R.id.etVpa, "not-a-upi-id")
             closeSoftKeyboard()
             onView(withId(R.id.btnSave)).perform(scrollTo(), click())
@@ -216,9 +217,54 @@ class ScreensTest {
         ActivityScenario.launch(UninstallActivity::class.java).use { sc ->
             shot("06_uninstall_screen")
             sc.onActivity { a ->
-                val title = a.findViewById<TextView>(R.id.tvBlockTitle).text.toString()
-                assertTrue(title, title.contains("₹700")) // fee only: the penalty was paid in test c
+                val amount = a.findViewById<TextView>(R.id.tvBlockEmoji).text.toString()
+                assertTrue(amount, amount.contains("₹700")) // fee only: the penalty was paid in test c
             }
+        }
+    }
+
+    @Test
+    fun w_ledgerTodayAndWeekScreens() {
+        val p = Prefs(ctx)
+        val today = Usage.today()
+        val m = 60_000L
+        val savedHistory = p.history
+        val savedPens = p.penalties
+        p.history = listOf(
+            DayRecord(today - 6, 0, 0, 45 * m, 45 * m),
+            DayRecord(today - 5, 110 * m, 30 * m, 45 * m, -45 * m),
+            DayRecord(today - 4, 40 * m, 10 * m, 45 * m, 5 * m),
+            DayRecord(today - 3, 63 * m, 20 * m, 45 * m, -5 * m),
+            DayRecord(today - 2, 30 * m, 0, 45 * m, 15 * m),
+            DayRecord(today - 1, 32 * m, 12 * m, 45 * m, 13 * m),
+        )
+        p.penalties = listOf(
+            Penalty(today - 5, 150, "unlock", "432198765432"),
+            Penalty(today - 3, 150, "due"),
+        )
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { sc ->
+                shot("07a_ledger_today")
+                sc.onActivity { a ->
+                    assertEquals("₹150", a.findViewById<TextView>(R.id.tvOwed).text.toString())
+                    val feed = a.findViewById<android.widget.LinearLayout>(R.id.penaltyList)
+                    assertTrue("feed has rows", feed.childCount >= 8)
+                }
+                onView(withId(R.id.navWeek)).perform(click())
+                shot("07b_ledger_week")
+                sc.onActivity { a ->
+                    // 4 of the 6 finished days were within the limit, plus today (0m so far).
+                    assertEquals("5 / 7", a.findViewById<TextView>(R.id.tvDaysKept).text.toString())
+                    assertEquals("₹300", a.findViewById<TextView>(R.id.tvCost).text.toString())
+                    assertEquals("+28m", a.findViewById<TextView>(R.id.tvBanked).text.toString())
+                    assertEquals("1h 12m", a.findViewById<TextView>(R.id.tvBrowserTime).text.toString())
+                }
+                onView(withId(R.id.navRules)).perform(click())
+                shot("07c_ledger_rules")
+            }
+        } finally {
+            p.history = savedHistory
+            p.penalties = savedPens
         }
     }
 

@@ -45,8 +45,8 @@ class UninstallActivity : AppCompatActivity() {
         val fee = p.uninstallFeeRs
         val due = p.totalDueRs
         val total = fee + due
-        findViewById<TextView>(R.id.tvBlockEmoji).text = "🔒"
-        findViewById<TextView>(R.id.tvBlockTitle).text = "Leaving TubeTax costs ₹$total"
+        findViewById<TextView>(R.id.tvBlockEmoji).text = "₹$total"
+        findViewById<TextView>(R.id.tvBlockTitle).text = "Leaving TubeTax costs this"
         findViewById<TextView>(R.id.tvBlockInfo).text = buildString {
             append("Uninstalling, force-stopping, clearing data or switching off TubeTax's guard needs the uninstall fee")
             append(" (₹$fee)")
