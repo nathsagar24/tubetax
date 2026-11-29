@@ -28,7 +28,7 @@ type_into() {  # type_into id:fieldId "value"
 REC=""
 rec_start() { SCENE=$1; adb shell rm -f /sdcard/$SCENE.mp4; adb shell screenrecord --bit-rate 8000000 /sdcard/$SCENE.mp4 & REC=$!; sleep 1.5; log "scene $SCENE"; }
 rec_stop() { sleep 1; adb shell pkill -INT screenrecord; wait $REC 2>/dev/null; sleep 2; adb pull /sdcard/$SCENE.mp4 "$OUT/$SCENE.mp4" >/dev/null && log "saved $SCENE"; }
-open_app() { adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2; }
+open_app() { adb shell am start -n $PKG/.MainActivity -f 0x24000000 >/dev/null; sleep 2; }  # CLEAR_TOP + SINGLE_TOP: drop any Settings pages left on top
 
 # ---------- prepare ----------
 adb shell settings put system screen_off_timeout 1800000
