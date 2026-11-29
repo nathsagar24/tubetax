@@ -31,6 +31,7 @@ rec_stop() { sleep 1; adb shell pkill -INT screenrecord; wait $REC 2>/dev/null; 
 open_app() { adb shell am start -n $PKG/.MainActivity -f 0x24000000 >/dev/null; sleep 2; }  # CLEAR_TOP + SINGLE_TOP: drop any Settings pages left on top
 
 # ---------- prepare ----------
+adb logcat -c
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 adb shell settings put global heads_up_notifications_enabled 1
@@ -158,5 +159,7 @@ tap_text id:btnUninstall; sleep 4
 tap_text "Never mind" contains; sleep 2
 rec_stop
 
+adb logcat -d > "$OUT/logcat.txt"
+grep " TubeTax" "$OUT/logcat.txt" | tail -80
 ls -la "$OUT"
 exit 0

@@ -18,7 +18,10 @@ object Protection {
         admin = AdminReceiver.isActive(ctx),
     )
 
-    fun check(ctx: Context) {
+    /** A protection must read "off" for this long before it's charged (ignores momentary false readings). */
+    const val GRACE_MS = 30_000L
+
+    fun check(ctx: Context, now: Long = System.currentTimeMillis()) {
         val p = Prefs(ctx)
         if (!p.configured) return
         if (System.currentTimeMillis() < p.uninstallAllowedUntil) return
@@ -34,7 +37,19 @@ object Protection {
             if (!s.overlay) add("Display over other apps")
             if (p.adminWasActive && !s.admin) add("Uninstall protection")
         }
-        if (off.isNotEmpty()) charge(ctx, off.joinToString(", "))
+        if (off.isEmpty()) {
+            if (p.protectionOffSince != 0L) android.util.Log.i("TubeTax", "protections back on")
+            p.protectionOffSince = 0L
+            return
+        }
+        if (p.protectionOffSince == 0L) {
+            android.util.Log.i("TubeTax", "protection off (waiting ${GRACE_MS / 1000}s before charging): $off $s")
+            p.protectionOffSince = now
+            return
+        }
+        if (now - p.protectionOffSince < GRACE_MS) return
+        android.util.Log.i("TubeTax", "charging: still off after grace: $off $s")
+        charge(ctx, off.joinToString(", "))
     }
 
     private fun charge(ctx: Context, what: String) {

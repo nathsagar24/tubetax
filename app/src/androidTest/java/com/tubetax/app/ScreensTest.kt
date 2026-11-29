@@ -333,12 +333,19 @@ class ScreensTest {
         assertEquals(0, p.totalDueRs)
         sh("appops set com.tubetax.app SYSTEM_ALERT_WINDOW deny")
         Thread.sleep(500)
-        Protection.check(ctx)
-        Protection.check(ctx) // only once per day
+        val t0 = System.currentTimeMillis()
+        Protection.check(ctx, t0)
+        Protection.check(ctx, t0 + 10_000)
+        assertEquals("a brief 'off' isn't charged", 0, p.totalDueRs)
+        Protection.check(ctx, t0 + 31_000)
+        Protection.check(ctx, t0 + 40_000) // only once per day
         val pen = p.penalties.single()
         assertEquals(Penalty.TAMPER, pen.reason)
         assertEquals(700, pen.amount)
         sh("appops set com.tubetax.app SYSTEM_ALERT_WINDOW allow")
+        Thread.sleep(500)
+        Protection.check(ctx)
+        assertEquals(0L, p.protectionOffSince)
         p.penalties = emptyList()
     }
 

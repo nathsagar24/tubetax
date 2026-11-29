@@ -83,7 +83,9 @@ fi
 
 echo "=== Switching off a protection costs the uninstall fee ==="
 adb shell cmd notification disallow_listener $LISTENER; sleep 2
-adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 35
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3   # reopen → checks again, past the 30 s grace
 adb exec-out screencap -p > "$OUT/12_protection_off.png"
 check "turning off notification access was charged" 'prefs | grep -q "tamper"'
 enable_guard

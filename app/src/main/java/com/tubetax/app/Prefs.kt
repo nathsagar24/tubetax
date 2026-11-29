@@ -150,6 +150,9 @@ class Prefs(ctx: Context) {
     var adminWasActive: Boolean
         get() = sp.getBoolean("adminWasActive", false)
         set(v) = sp.edit().putBoolean("adminWasActive", v).apply()
+    var protectionOffSince: Long
+        get() = sp.getLong("offSince", 0L)
+        set(v) = sp.edit().putLong("offSince", v).apply()
     var protectionArmed: Boolean
         get() = sp.getBoolean("armed", false)
         set(v) = sp.edit().putBoolean("armed", v).apply()
