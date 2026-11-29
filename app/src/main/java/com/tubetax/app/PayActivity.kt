@@ -169,10 +169,10 @@ class PayActivity : AppCompatActivity() {
             setOnClickListener { manualDialog?.cancel() }
         }
         val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(60, 10, 60, 20)
-            addView(copy, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(cancel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(50, 0, 50, 10)
+            addView(cancel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
         }
         val guardOn = GuardStatus.isEnabled(this)
         manualDialog = MaterialAlertDialogBuilder(this)
@@ -182,7 +182,7 @@ class PayActivity : AppCompatActivity() {
                     "1. Copy the UPI ID.\n" +
                     "2. In any UPI app (Google Pay works this way), pay ₹$amount to that UPI ID.\n" +
                     "3. Leave the success screen up for a moment. TubeTax confirms by itself.\n\n" +
-                    "Not confirmed? Open the payment's details (with the UPI transaction ID)." +
+                    "Not confirmed? Open the payment's details." +
                     (if (guardOn) "" else "\n\n⚠️ The TubeTax guard is off, so payments can't be confirmed. Turn it on first.")
             )
             .setView(box)
