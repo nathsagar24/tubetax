@@ -162,25 +162,31 @@ class PayActivity : AppCompatActivity() {
                 Toast.makeText(this@PayActivity, "UPI ID copied: ${p.payeeVpa}", Toast.LENGTH_SHORT).show()
             }
         }
+        val cancel = com.google.android.material.button.MaterialButton(
+            this, null, com.google.android.material.R.attr.borderlessButtonStyle
+        ).apply {
+            text = "Cancel"
+            setOnClickListener { manualDialog?.cancel() }
+        }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(60, 10, 60, 0)
+            setPadding(60, 10, 60, 20)
             addView(copy, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(cancel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val guardOn = GuardStatus.isEnabled(this)
         manualDialog = MaterialAlertDialogBuilder(this)
             .setTitle("Pay ₹$amount manually")
             .setMessage(
-                "Send ₹$amount to ${p.payeeName.ifBlank { "your payee" }}\nUPI ID: ${p.payeeVpa}\n\n" +
-                    "1. Tap \"Copy UPI ID\".\n" +
-                    "2. In any UPI app (Google Pay works this way), choose \"Pay UPI ID\", paste it and pay ₹$amount.\n" +
-                    "3. Leave the success screen up for a moment. TubeTax reads it and confirms by itself.\n\n" +
-                    "Not confirmed? Open that payment's details in the UPI app (the screen showing the UPI transaction ID)." +
+                "To: ${p.payeeName.ifBlank { "your payee" }} (${p.payeeVpa})\n\n" +
+                    "1. Copy the UPI ID.\n" +
+                    "2. In any UPI app (Google Pay works this way), pay ₹$amount to that UPI ID.\n" +
+                    "3. Leave the success screen up for a moment. TubeTax confirms by itself.\n\n" +
+                    "Not confirmed? Open the payment's details (with the UPI transaction ID)." +
                     (if (guardOn) "" else "\n\n⚠️ The TubeTax guard is off, so payments can't be confirmed. Turn it on first.")
             )
             .setView(box)
-            .setNegativeButton("Cancel") { _, _ -> Payments.clearPending(this); finish() }
-            .setCancelable(false)
+            .setOnCancelListener { Payments.clearPending(this); finish() }
             .create()
         manualDialog?.show()
     }

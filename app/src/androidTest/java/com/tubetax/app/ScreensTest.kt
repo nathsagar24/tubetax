@@ -140,6 +140,8 @@ class ScreensTest {
             onView(withText("Pay manually")).inRoot(isDialog()).perform(click())
             Thread.sleep(800)
             shot("04c_pay_manually")
+            onView(withText("Cancel")).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withText("Copy UPI ID")).inRoot(isDialog()).check(matches(isDisplayed()))
             assertEquals(999, Payments.pending(ctx)?.amount)
 
             // A receipt for the wrong amount doesn't count.
