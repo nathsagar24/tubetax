@@ -2,37 +2,32 @@
 
 ## How it works
 - **Daily limit**: you get N minutes of YouTube a day.
-- **Rollover**: minutes you don't use go into a "saved" bank (capped, default 300 min) and are added to later days.
-- **Penalty**: if you go over the limit and your saved minutes can't cover it, that day costs a fixed amount (₹), paid by UPI to the person you chose.
-- **Browsers count too**: YouTube opened in Chrome, Samsung Internet, Firefox, Edge, Brave, Opera, Vivaldi, Kiwi, Mi Browser or DuckDuckGo (spotted from the address bar) adds to the same daily total, and is blocked the same way once your time is up.
-- **Strict mode** (default): at zero, YouTube is closed and a block screen offers "Pay ₹X & unlock today".
-  **Honour mode**: YouTube isn't blocked; the penalty becomes due when the day ends.
-- **No cheating mid-binge**: after the first setup, every settings change (limit, penalty, mode, uninstall fee, *and the payee*) applies from tomorrow.
-- **Uninstall fee**: uninstalling, force-stopping, clearing data, or switching off the guard / usage access sends you to a "Leaving TubeTax costs ₹X" screen. X = uninstall fee + any unpaid penalties. Pay it and you get a 10-minute window to uninstall. Use "Uninstall TubeTax…" at the bottom of the app to go through it on purpose.
-- Unpaid penalties show as an ongoing notification (and come back daily) until paid.
-- If you turn the guard off and watch anyway, the day is still charged: usage comes from Android's own usage log.
+- **Rollover**: minutes you don't use are saved (capped, default 300 min) and added to later days.
+- **Penalty**: go over the limit with no saved minutes to cover it and that day costs a fixed amount (₹), paid by UPI to the person you chose.
+- **Browsers count too**: YouTube *playing* in any browser (Chrome, Samsung Internet, Firefox, …) is counted from the browser's media session and added to the same daily total.
+- **Strict mode** (default): at zero, the video is paused and a block screen offers "Pay ₹X & unlock today" (unlimited for the rest of the day). **Honour mode**: nothing is blocked; the penalty becomes due when the day ends.
+- **No cheating mid-binge**: after first setup, every settings change (limit, penalty, mode, uninstall fee, payee) applies from tomorrow.
+- **Uninstall**: blocked by device admin; "Uninstall TubeTax…" in the app charges the uninstall fee (+ unpaid penalties) and opens a 10-minute window.
+- **Switching protections off** (usage access, notification access, display over other apps, uninstall protection) is charged the uninstall fee, once per day.
+- **Payments**: pick your UPI app (the one that last worked comes first). If the UPI app refuses (Google Pay often refuses app-started payments to people), "Pay manually" lets you pay the UPI ID in any app; TubeTax confirms it from your bank's SMS (sent from a bank sender ID like AX-HDFCBK) or the UPI app's notification: right amount, right payee, unused 12-digit reference.
 
-## Build (Android Studio)
-1. Open this folder in Android Studio (Ladybug or newer). Let it sync. It downloads Gradle and the SDK.
-2. Plug in your phone with USB debugging on and press **Run**,
-   or **Build → Build App Bundle(s)/APK(s) → Build APK(s)** and copy `app/build/outputs/apk/debug/app-debug.apk` to your phone.
+## Why no accessibility service?
+UPI apps (Google Pay first) block **all** payments while an accessibility app installed outside the Play Store is switched on (NPCI security framework). TubeTax therefore uses notification access + usage access + display-over-other-apps instead.
 
-Command line, if you have the Android SDK: `./gradlew assembleDebug`
+## Build
+GitHub Actions builds the APK, runs the logic and UI tests, and runs end-to-end checks on an Android 14 emulator (with a fake browser and fake UPI app) on every push. The APK is attached to the latest GitHub Release.
 
-## Phone setup (one time)
-1. Open TubeTax and tap **Grant usage access** → enable TubeTax.
-2. Tap **Turn on TubeTax accessibility guard** → Installed apps → TubeTax YouTube guard → On.
-   On Android 13+ a sideloaded app's accessibility switch is greyed out at first: Settings → Apps → TubeTax → ⋮ → **Allow restricted settings**, then try again.
-3. Allow notifications.
-4. Set your limit, penalty, rollover cap, uninstall fee, and the payee's UPI ID and name, then **Save**.
-5. Tap **Turn on uninstall protection** → Activate. This makes TubeTax a device admin, which makes Android refuse a plain uninstall. It uses no admin powers (no lock/wipe/read).
-6. Exempt TubeTax from battery optimisation (Settings → Apps → TubeTax → Battery → Unrestricted). This matters on Xiaomi/Oppo/Vivo/Samsung.
+Locally: open in Android Studio, or `./gradlew assembleDebug`.
 
-## Limits worth knowing
-- **UPI can't pay without you.** No app can send UPI money silently. TubeTax opens your UPI app with the payee and amount filled in, and you enter your PIN. Truly automatic debits need UPI AutoPay mandates, which are only available to registered merchants.
-- Some UPI apps (notably Google Pay/PhonePe at times) block or limit "pay via link" payments to personal UPI IDs. If one fails, pick BHIM, Paytm, or your bank's app in the chooser.
-- Some UPI apps don't report success back to TubeTax. Use "I did pay" in that case.
-- Tracked: the YouTube app and youtube.com in the browsers listed above. Not tracked: other browsers, YouTube Music app, ReVanced/modded apps, YouTube installed as a home-screen web app, and background/PiP audio.
-- **Uninstall protection is strong but not absolute.** Determined routes still exist: booting into Safe Mode (third-party apps, including the guard, are off, so you could deactivate the admin and uninstall), `adb uninstall` from a computer, or a factory reset. Nothing a normal app can do blocks those; it would take a full device-owner setup, which needs a factory-reset phone.
-- The guard spots tampering screens by reading their English text ("Uninstall", "Force stop", "Usage access"…). If your phone is in another language or uses unusual wording, some screens may slip through. Tell me the wording and it's a one-line fix.
-- After setup, Settings screens that show TubeTax next to those words are off-limits. That includes the accessibility list and the usage-access list, so to manage *other* apps there you'd have to pay or go through the 10-minute window.
+## Phone setup
+1. Install the APK. If Play Protect blocks it: Play Store → profile → Play Protect → ⚙️ → turn off "Scan apps with Play Protect", install, turn it back on.
+2. Settings → Apps → TubeTax → ⋮ → **Allow restricted settings** (needed for notification access on sideloaded apps).
+3. In TubeTax: grant usage access, notification access, display over other apps, notifications.
+4. Set limit, penalty, rollover cap, uninstall fee, payee UPI ID and name (as their bank shows it), then **Save**.
+5. Turn on uninstall protection. 6. Battery → Unrestricted for TubeTax.
+
+## Limits
+- Browser YouTube is counted while a video **plays with sound/media session**; muted autoplay previews aren't.
+- Not counted: YouTube Music app, modded YouTube apps.
+- Uninstall protection can be bypassed via Safe Mode, `adb`, or factory reset.
+- Manual-payment SMS check is tuned to common Indian bank formats; if yours isn't recognised, open an issue with the SMS text.
