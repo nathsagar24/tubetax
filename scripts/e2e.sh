@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# End-to-end checks on an emulator: UI tests, then real uninstall-protection checks.
+set -uo pipefail
+PKG=com.tubetax.app
+OUT=e2e-out
+mkdir -p "$OUT"
+fail=0
+check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }
+top_activity() { adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -1; }
+enable_guard() {
+  adb shell settings put secure enabled_accessibility_services null; sleep 1
+  adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.GuardService"
+  adb shell settings put secure accessibility_enabled 1
+  sleep 4
+}
+
+adb logcat -c
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+# Grant what the setup screen would ask for.
+adb shell appops set $PKG GET_USAGE_STATS allow
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+enable_guard
+
+echo "=== Instrumented UI tests ==="
+adb shell am instrument -w -r $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/instrument.txt"
+check "instrumented UI tests" 'grep -q "^OK (" "$OUT/instrument.txt"'
+
+enable_guard
+adb shell dpm set-active-admin "$PKG/.AdminReceiver"
+check "device admin active" 'adb shell dumpsys device_policy | grep -q "$PKG/.AdminReceiver"'
+
+echo "=== Uninstall protection ==="
+out=$(adb uninstall $PKG 2>&1); echo "adb uninstall -> $out"
+check "plain uninstall is refused" '[[ "$out" != *Success* ]]'
+check "app still installed" 'adb shell pm list packages | grep -q "package:$PKG$"'
+
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG"; sleep 6
+t=$(top_activity); echo "$t"
+adb exec-out screencap -p > "$OUT/07_open_app_info_for_tubetax.png"
+check "TubeTax App info (Uninstall/Force stop) is intercepted" '[[ "$t" == *UninstallActivity* ]]'
+
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:com.android.settings"; sleep 6
+t=$(top_activity); echo "$t"
+adb exec-out screencap -p > "$OUT/08_other_app_info_allowed.png"
+check "another app's App info is NOT intercepted" '[[ "$t" != *tubetax* ]]'
+
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am start -a android.settings.ACCESSIBILITY_SETTINGS; sleep 6
+t=$(top_activity); echo "$t"
+adb exec-out screencap -p > "$OUT/09_accessibility_settings.png"
+check "switching off the guard is intercepted" '[[ "$t" == *UninstallActivity* ]]'
+
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am start -a android.settings.USAGE_ACCESS_SETTINGS; sleep 6
+t=$(top_activity); echo "$t"
+adb exec-out screencap -p > "$OUT/10_usage_access_settings.png"
+check "revoking usage access is intercepted" '[[ "$t" == *UninstallActivity* ]]'
+
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am start -a android.settings.SETTINGS; sleep 4
+t=$(top_activity); echo "$t"
+check "normal Settings still usable" '[[ "$t" != *tubetax* ]]'
+
+echo "=== Collect ==="
+for f in $(adb exec-out run-as $PKG ls files/shots 2>/dev/null); do
+  adb exec-out run-as $PKG cat "files/shots/$f" > "$OUT/$f"
+done
+adb logcat -d > "$OUT/logcat.txt"
+grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -B2 -A10 "Process: $PKG" > "$OUT/crashes.txt" || true
+check "no TubeTax crashes in logcat" '[ ! -s "$OUT/crashes.txt" ]'
+cat "$OUT/crashes.txt"
+
+ls -la "$OUT"
+exit $fail

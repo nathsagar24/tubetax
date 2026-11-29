@@ -1,0 +1,120 @@
+package com.tubetax.app
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One day's penalty. status: "due", "paid" (paid via UPI), "paid_manual" (you marked it paid), "unlock" (paid to unlock that day). */
+data class Penalty(val day: Long, val amount: Int, var status: String, var txnId: String? = null) {
+    val isDue get() = status == "due"
+
+    fun toJson() = JSONObject().put("day", day).put("amount", amount).put("status", status).put("txn", txnId ?: "")
+
+    companion object {
+        fun fromJson(o: JSONObject) = Penalty(
+            o.getLong("day"), o.getInt("amount"), o.getString("status"),
+            o.optString("txn").ifBlank { null }
+        )
+    }
+}
+
+class Prefs(ctx: Context) {
+    private val sp = ctx.applicationContext.getSharedPreferences("tubetax", Context.MODE_PRIVATE)
+
+    // ---- Active rules ----
+    var limitMin: Int
+        get() = sp.getInt("limitMin", 60)
+        set(v) = sp.edit().putInt("limitMin", v).apply()
+    var penaltyRs: Int
+        get() = sp.getInt("penaltyRs", 100)
+        set(v) = sp.edit().putInt("penaltyRs", v).apply()
+    var maxBankMin: Int
+        get() = sp.getInt("maxBankMin", 300)
+        set(v) = sp.edit().putInt("maxBankMin", v).apply()
+    var strict: Boolean
+        get() = sp.getBoolean("strict", true)
+        set(v) = sp.edit().putBoolean("strict", v).apply()
+
+    // ---- Rule changes waiting to take effect (from tomorrow) ----
+    var pendingFromDay: Long
+        get() = sp.getLong("pendingFrom", -1)
+        set(v) = sp.edit().putLong("pendingFrom", v).apply()
+    var pendingLimitMin: Int
+        get() = sp.getInt("pLimitMin", 60)
+        set(v) = sp.edit().putInt("pLimitMin", v).apply()
+    var pendingPenaltyRs: Int
+        get() = sp.getInt("pPenaltyRs", 100)
+        set(v) = sp.edit().putInt("pPenaltyRs", v).apply()
+    var pendingMaxBankMin: Int
+        get() = sp.getInt("pMaxBankMin", 300)
+        set(v) = sp.edit().putInt("pMaxBankMin", v).apply()
+    var pendingStrict: Boolean
+        get() = sp.getBoolean("pStrict", true)
+        set(v) = sp.edit().putBoolean("pStrict", v).apply()
+
+    var uninstallFeeRs: Int
+        get() = sp.getInt("uninstallFeeRs", 500)
+        set(v) = sp.edit().putInt("uninstallFeeRs", v).apply()
+    var pendingUninstallFeeRs: Int
+        get() = sp.getInt("pUninstallFeeRs", 500)
+        set(v) = sp.edit().putInt("pUninstallFeeRs", v).apply()
+    var pendingVpa: String
+        get() = sp.getString("pVpa", "") ?: ""
+        set(v) = sp.edit().putString("pVpa", v).apply()
+    var pendingName: String
+        get() = sp.getString("pName", "") ?: ""
+        set(v) = sp.edit().putString("pName", v).apply()
+
+    /** Wall-clock ms until which uninstalling/disabling is allowed (after paying the uninstall fee). */
+    var uninstallAllowedUntil: Long
+        get() = sp.getLong("uninstallUntil", 0)
+        set(v) = sp.edit().putLong("uninstallUntil", v).apply()
+
+    // ---- Payee (after first setup, changes apply from tomorrow like the rules) ----
+    var payeeVpa: String
+        get() = sp.getString("vpa", "") ?: ""
+        set(v) = sp.edit().putString("vpa", v).apply()
+    var payeeName: String
+        get() = sp.getString("payeeName", "") ?: ""
+        set(v) = sp.edit().putString("payeeName", v).apply()
+
+    // ---- Ledger state ----
+    var configured: Boolean
+        get() = sp.getBoolean("configured", false)
+        set(v) = sp.edit().putBoolean("configured", v).apply()
+    var bankMs: Long
+        get() = sp.getLong("bankMs", 0)
+        set(v) = sp.edit().putLong("bankMs", v).apply()
+    /** Last calendar day (epochDay) that has been closed out. */
+    var lastClosedDay: Long
+        get() = sp.getLong("lastClosed", -1)
+        set(v) = sp.edit().putLong("lastClosed", v).apply()
+    var unlockedDays: Set<Long>
+        get() = (sp.getStringSet("unlocked", emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSet()
+        set(v) = sp.edit().putStringSet("unlocked", v.map { it.toString() }.toSet()).apply()
+
+    // ---- One-shot notification bookkeeping ----
+    var warned5Day: Long
+        get() = sp.getLong("warned5", -1)
+        set(v) = sp.edit().putLong("warned5", v).apply()
+    var warnedOverDay: Long
+        get() = sp.getLong("warnedOver", -1)
+        set(v) = sp.edit().putLong("warnedOver", v).apply()
+    var remindedDay: Long
+        get() = sp.getLong("reminded", -1)
+        set(v) = sp.edit().putLong("reminded", v).apply()
+
+    var penalties: List<Penalty>
+        get() {
+            val arr = JSONArray(sp.getString("penalties", "[]"))
+            return (0 until arr.length()).map { Penalty.fromJson(arr.getJSONObject(it)) }
+        }
+        set(v) {
+            val arr = JSONArray()
+            v.forEach { arr.put(it.toJson()) }
+            sp.edit().putString("penalties", arr.toString()).apply()
+        }
+
+    val hasPayee get() = payeeVpa.contains("@")
+    val totalDueRs get() = penalties.filter { it.isDue }.sumOf { it.amount }
+}

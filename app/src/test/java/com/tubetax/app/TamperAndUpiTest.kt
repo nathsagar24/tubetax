@@ -1,0 +1,78 @@
+package com.tubetax.app
+
+import android.content.Intent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TamperAndUpiTest {
+
+    private fun t(s: String, admin: Boolean = true, usage: Boolean = true) =
+        Tamper.looksLikeTampering(s.lowercase(), admin, usage)
+
+    @Test
+    fun catchesScreensThatRemoveTubeTax() {
+        assertTrue(t("App info\nTubeTax\nversion 1.0\nOpen\nUninstall\nForce stop"))
+        assertTrue(t("TubeTax\nDo you want to uninstall this app?\nCancel\nOK"))
+        assertTrue(t("Storage\nTubeTax\nClear storage\nClear cache"))
+        assertTrue(t("TubeTax YouTube guard\nUse TubeTax YouTube guard\nOff"))
+        assertTrue(t("Stop TubeTax YouTube guard?\nCancel\nStop"))
+        assertTrue(t("Device admin apps\nTubeTax\nDeactivate this device admin app"))
+        assertTrue(t("Usage access\nTubeTax\nPermit usage access"))
+    }
+
+    @Test
+    fun ignoresSetupScreensAndUnrelatedScreens() {
+        // Activating the admin for the first time (page also has an "Uninstall app" button).
+        assertFalse(t("Activate device admin app?\nTubeTax\nActivate this admin app\nUninstall app", admin = false))
+        // Granting usage access the first time.
+        assertFalse(t("Usage access\nTubeTax\nPermit usage access", usage = false))
+        // Other apps' uninstall pages, and plain lists.
+        assertFalse(t("App info\nInstagram\nUninstall\nForce stop"))
+        assertFalse(t("Apps\nCalculator\nTubeTax\nYouTube"))
+        assertFalse(t("Notifications\nTubeTax\nAll TubeTax notifications"))
+    }
+
+    @Test
+    fun watchedPackages() {
+        assertTrue(Tamper.isWatchedPackage("com.android.settings"))
+        assertTrue(Tamper.isWatchedPackage("com.google.android.packageinstaller"))
+        assertTrue(Tamper.isWatchedPackage("com.miui.securitycenter"))
+        assertFalse(Tamper.isWatchedPackage("com.google.android.youtube"))
+        assertFalse(Tamper.isWatchedPackage("com.tubetax.app"))
+    }
+
+    @Test
+    fun parsesUpiResults() {
+        val ok = Upi.parse(Intent().putExtra("response", "txnId=ABC123&responseCode=00&Status=SUCCESS&txnRef=x"))
+        assertTrue(ok.success)
+        assertEquals("ABC123", ok.txnId)
+        assertFalse(Upi.parse(Intent().putExtra("response", "txnId=&responseCode=ZD&Status=FAILURE")).success)
+        assertFalse(Upi.parse(Intent().putExtra("response", "Status=SUBMITTED")).success)
+        assertFalse(Upi.parse(null).success)
+        assertFalse(Upi.parse(Intent()).success)
+    }
+
+    @Test
+    fun buildsUpiLink() {
+        val uri = Upi.payIntent("friend@okicici", "Friend Name", 150, "TubeTax penalty").data!!
+        assertEquals("upi", uri.scheme)
+        assertEquals("pay", uri.host)
+        assertEquals("friend@okicici", uri.getQueryParameter("pa"))
+        assertEquals("150.00", uri.getQueryParameter("am"))
+        assertEquals("INR", uri.getQueryParameter("cu"))
+    }
+
+    @Test
+    fun formatsDurations() {
+        assertEquals("0m", Fmt.dur(-5))
+        assertEquals("45m", Fmt.dur(45 * 60_000L))
+        assertEquals("1h 30m", Fmt.dur(90 * 60_000L))
+    }
+}

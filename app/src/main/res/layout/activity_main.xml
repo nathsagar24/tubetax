@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="TubeTax" android:textSize="28sp" android:textStyle="bold" />
+
+        <!-- Today -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="16dp">
+                <TextView android:id="@+id/tvRemaining" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:textSize="34sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="left today" />
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/progress" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp" android:max="1000" />
+                <TextView android:id="@+id/tvToday" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Setup / permissions -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Setup" android:textSize="18sp" android:textStyle="bold" />
+        <TextView android:id="@+id/tvPerms" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+        <Button android:id="@+id/btnUsage" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="1. Grant usage access" />
+        <Button android:id="@+id/btnAccess" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="2. Turn on TubeTax accessibility guard" />
+        <Button android:id="@+id/btnNotif" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="3. Allow notifications" />
+        <Button android:id="@+id/btnAdmin" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="4. Turn on uninstall protection" />
+
+        <!-- Pending penalties -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Penalties" android:textSize="18sp" android:textStyle="bold" />
+        <LinearLayout android:id="@+id/penaltyList" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" />
+
+        <!-- Rules -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Rules" android:textSize="18sp" android:textStyle="bold" />
+        <TextView android:id="@+id/tvPending" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:textColor="#C62828" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:hint="Daily YouTube limit (minutes)">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etLimit"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:hint="Penalty per missed day (₹)">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etPenalty"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:hint="Max saved-up minutes (rollover cap)">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etMaxBank"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:hint="Fee to uninstall or switch off TubeTax (₹)">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etUninstallFee"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swStrict"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Strict mode: block YouTube at the limit (pay the penalty to unlock)" />
+
+        <!-- Payee -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Who gets the penalty" android:textSize="18sp" android:textStyle="bold" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:hint="Their UPI ID (e.g. name@okicici)">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etVpa"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textEmailAddress" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:hint="Their name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etName"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPersonName" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <Button android:id="@+id/btnSave" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Save" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:textSize="12sp"
+            android:text="Unused minutes roll over (up to the cap). A day only costs money if you go past the limit AND your saved minutes can't cover it. After first setup, every change here (including the payee) applies from tomorrow, so you can't dodge a penalty in the moment." />
+
+        <Button android:id="@+id/btnUninstall" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Uninstall TubeTax…" />
+    </LinearLayout>
+</ScrollView>
