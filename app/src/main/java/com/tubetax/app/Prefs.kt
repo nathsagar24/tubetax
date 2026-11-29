@@ -129,6 +129,15 @@ class Prefs(ctx: Context) {
         sp.edit().putString("browserYt", o.toString()).apply()
     }
 
+    /** A manual payment waiting to be seen on a UPI app's success screen (JSON), or null. */
+    var pendingPayJson: String?
+        get() = sp.getString("pendingPay", null)
+        set(v) = sp.edit().putString("pendingPay", v).commit().let { }
+    /** UPI transaction IDs already used, so one payment can't be counted twice. */
+    var usedUtrs: Set<String>
+        get() = sp.getStringSet("usedUtrs", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("usedUtrs", v.toSet()).commit().let { }
+
     var lastUpiPackage: String?
         get() = sp.getString("lastUpiPkg", null)
         set(v) = sp.edit().putString("lastUpiPkg", v).apply()

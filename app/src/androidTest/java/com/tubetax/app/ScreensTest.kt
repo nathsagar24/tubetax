@@ -1,6 +1,8 @@
 package com.tubetax.app
 
+import android.app.UiAutomation
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Button
 import android.widget.TextView
@@ -37,11 +39,13 @@ import java.io.FileOutputStream
 class ScreensTest {
 
     private val inst = InstrumentationRegistry.getInstrumentation()
+    // Don't let the test's UiAutomation switch off TubeTax's own accessibility guard.
+    private val ua: UiAutomation by lazy { inst.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES) }
     private val ctx: Context = inst.targetContext
 
     private fun shot(name: String) {
         Thread.sleep(1500)
-        val bmp: Bitmap = inst.uiAutomation.takeScreenshot() ?: return
+        val bmp: Bitmap = ua.takeScreenshot() ?: return
         val dir = File(ctx.filesDir, "shots").apply { mkdirs() }
         FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -106,9 +110,28 @@ class ScreensTest {
         }
     }
 
+    private fun sh(cmd: String) {
+        val pfd = ua.executeShellCommand(cmd)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+    }
+
+    private fun showReceipt(text: String) {
+        ctx.startActivity(Intent().setClassName("com.tubetax.fakeupi", "com.tubetax.fakeupi.ReceiptActivity")
+            .putExtra("text", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
+    }
+
+    private val receipt999 = "Payment successful\n₹999\nPaid to Friend\nfriend@okicici\nUPI transaction ID\n432198765432"
+
     @Test
-    fun c1_failedUpiPaymentCanBePaidManuallyWithUtr() {
-        Prefs(ctx).penalties = listOf(Penalty(Usage.today() - 2, 999, "due")) // fake UPI refuses ₹999
+    fun c1_failedUpiPaymentIsConfirmedOnlyFromARealReceiptScreen() {
+        // Make sure the guard is running in this process.
+        sh("settings put secure enabled_accessibility_services null")
+        Thread.sleep(1000)
+        sh("settings put secure enabled_accessibility_services com.tubetax.app/com.tubetax.app.GuardService")
+        Thread.sleep(3000)
+
+        val today = Usage.today()
+        Prefs(ctx).penalties = listOf(Penalty(today - 2, 999, "due")) // fake UPI refuses ₹999
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(withText("Pay")).perform(scrollTo(), click())
             Thread.sleep(3000)
@@ -117,22 +140,31 @@ class ScreensTest {
             onView(withText("Pay manually")).inRoot(isDialog()).perform(click())
             Thread.sleep(800)
             shot("04c_pay_manually")
-            onView(withText("Copy UPI ID")).inRoot(isDialog()).perform(click())
-            val clip = InstrumentationRegistry.getInstrumentation().runOnMainSync {}.let {
-                ctx.getSystemService(android.content.ClipboardManager::class.java)
-            }
-            Thread.sleep(300)
-            onView(withHint(PayActivity.UTR_HINT)).inRoot(isDialog()).perform(replaceText("12345"))
-            onView(withText("Confirm")).inRoot(isDialog()).perform(click())
-            Thread.sleep(500)
-            assertEquals(999, Prefs(ctx).totalDueRs) // bad UTR rejected
-            onView(withHint(PayActivity.UTR_HINT)).inRoot(isDialog()).perform(replaceText("123456789012"))
-            onView(withText("Confirm")).inRoot(isDialog()).perform(click())
-            Thread.sleep(1500)
+            assertEquals(999, Payments.pending(ctx)?.amount)
+
+            // A receipt for the wrong amount doesn't count.
+            showReceipt(receipt999.replace("₹999", "₹99"))
+            Thread.sleep(4000)
+            assertEquals(999, Prefs(ctx).totalDueRs)
+
+            // The real receipt does.
+            showReceipt(receipt999)
+            Thread.sleep(4000)
+            shot("04d_receipt_seen")
         }
         val pen = Prefs(ctx).penalties.single()
-        assertEquals("paid_manual", pen.status)
-        assertEquals("123456789012", pen.txnId)
+        assertEquals("paid", pen.status)
+        assertEquals("432198765432", pen.txnId)
+        assertEquals(null, Payments.pending(ctx))
+
+        // The same receipt can't pay a second penalty.
+        Prefs(ctx).penalties = listOf(Penalty(today - 3, 999, "due"))
+        Payments.startPending(ctx, PayActivity.KIND_PENALTY, today - 3, 999)
+        showReceipt(receipt999)
+        Thread.sleep(4000)
+        assertEquals(999, Prefs(ctx).totalDueRs)
+        Payments.clearPending(ctx)
+        Prefs(ctx).penalties = emptyList()
     }
 
     @Test

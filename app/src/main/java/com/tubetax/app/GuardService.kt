@@ -17,6 +17,16 @@ import android.view.inputmethod.InputMethodManager
  * 3. Tamper guard: on Settings / package-installer screens about removing or disabling
  *    TubeTax, covers them with the "pay to uninstall" screen.
  */
+object GuardStatus {
+    fun isEnabled(ctx: android.content.Context): Boolean {
+        val enabled = android.provider.Settings.Secure.getString(
+            ctx.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+        val me = android.content.ComponentName(ctx, GuardService::class.java)
+        return enabled.split(':').any { android.content.ComponentName.unflattenFromString(it) == me }
+    }
+}
+
 class GuardService : AccessibilityService() {
 
     companion object { private const val TAG = "TubeTax" }
@@ -46,6 +56,9 @@ class GuardService : AccessibilityService() {
     }
 
     private val tamperCheck = Runnable { checkTamper() }
+    private val paymentCheck = Runnable { checkPayment() }
+    private var upiPackages: Set<String> = emptySet()
+    private var upiPackagesAt = 0L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -61,6 +74,11 @@ class GuardService : AccessibilityService() {
             // Debounce: settings screens fire many content-changed events while they draw.
             handler.removeCallbacks(tamperCheck)
             handler.postDelayed(tamperCheck, 250)
+        }
+
+        if (isUpiApp(pkg) && Payments.pending(this) != null) {
+            handler.removeCallbacks(paymentCheck)
+            handler.postDelayed(paymentCheck, 400)
         }
 
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
@@ -113,6 +131,32 @@ class GuardService : AccessibilityService() {
             Prefs(this).addBrowserYoutubeMs(Usage.today(), minOf(now - lastBrowserTick, 10_000L))
         }
         lastBrowserTick = now
+    }
+
+    private fun isUpiApp(pkg: String): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - upiPackagesAt > 60_000 || upiPackagesAt == 0L) {
+            upiPackages = Upi.installedApps(this, Upi.payIntent("x@y", "x", 1, "x"), null).map { it.pkg }.toSet()
+            upiPackagesAt = now
+        }
+        return pkg in upiPackages
+    }
+
+    /** A manual payment is waiting: does the UPI app on screen show it as done? */
+    private fun checkPayment() {
+        val pend = Payments.pending(this) ?: return
+        val root = rootInActiveWindow ?: return
+        val pkg = root.packageName?.toString() ?: return
+        if (!isUpiApp(pkg)) return
+        val p = Prefs(this)
+        val utr = PaymentScreen.findUtr(Tamper.screenText(root, 1500), pend.amount, p.payeeVpa, p.payeeName) ?: return
+        if (Payments.isUsed(this, utr)) {
+            Log.i(TAG, "payment screen seen but UTR already used")
+            return
+        }
+        Log.i(TAG, "manual payment confirmed from $pkg")
+        Payments.complete(this, pend.kind, pend.day, pend.amount, "paid", utr)
+        Notifier.simple(this, 3, "Payment confirmed", Payments.doneMessage(pend.kind, pend.amount))
     }
 
     private fun checkTamper() {

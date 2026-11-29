@@ -6,9 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,15 +35,11 @@ class PayActivity : AppCompatActivity() {
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_DAY = "day"
         private const val EXTRA_AMOUNT = "amount"
-        const val UTR_HINT = "12-digit UPI reference (UTR)"
 
         fun intent(ctx: Context, kind: String, day: Long, amount: Int) =
             Intent(ctx, PayActivity::class.java)
                 .putExtra(EXTRA_KIND, kind).putExtra(EXTRA_DAY, day).putExtra(EXTRA_AMOUNT, amount)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-        /** A UTR (UPI transaction reference) is 12 digits. */
-        fun isValidUtr(s: String) = Regex("^\\d{12}$").matches(s.trim())
     }
 
     private lateinit var kind: String
@@ -138,7 +132,7 @@ class PayActivity : AppCompatActivity() {
                     "showing a false \"bank limit\" error. "
                 else "The UPI app didn't report a successful payment of ₹$amount. ") +
                     (if (others.isNotEmpty()) "Try another UPI app (PhonePe, Paytm and BHIM usually work), or pay manually."
-                    else "You can pay manually from any UPI app and enter the UTR here.")
+                    else "You can pay manually from any UPI app; TubeTax confirms it from the UPI app's success screen.")
             )
             .apply {
                 if (others.isNotEmpty()) setPositiveButton("Try another UPI app") { _, _ -> chooseAppAndPay() }
@@ -150,14 +144,14 @@ class PayActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Pay by hand inside any UPI app, then prove it with the 12-digit UTR from the receipt. */
+    /**
+     * Pay by hand inside any UPI app. TubeTax's guard reads the UPI app's success screen and
+     * confirms automatically; there's no number to type in (a typed number can't be checked).
+     */
     private fun showManual() {
         val p = Prefs(this)
-        val input = EditText(this).apply {
-            hint = UTR_HINT
-            inputType = InputType.TYPE_CLASS_NUMBER
-            maxLines = 1
-        }
+        Payments.startPending(this, kind, day, amount)
+        waitingManual = true
         val copy = com.google.android.material.button.MaterialButton(
             this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
         ).apply {
@@ -172,52 +166,41 @@ class PayActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(60, 10, 60, 0)
             addView(copy, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        val dialog = MaterialAlertDialogBuilder(this)
+        val guardOn = GuardStatus.isEnabled(this)
+        manualDialog = MaterialAlertDialogBuilder(this)
             .setTitle("Pay ₹$amount manually")
             .setMessage(
                 "Send ₹$amount to ${p.payeeName.ifBlank { "your payee" }}\nUPI ID: ${p.payeeVpa}\n\n" +
-                    "1. Tap \"Copy UPI ID\".\n2. In any UPI app, choose \"Pay UPI ID / number\", paste it and pay ₹$amount.\n" +
-                    "3. Come back and enter the 12-digit UPI reference (UTR) from the receipt."
+                    "1. Tap \"Copy UPI ID\".\n" +
+                    "2. In any UPI app (Google Pay works this way), choose \"Pay UPI ID\", paste it and pay ₹$amount.\n" +
+                    "3. Leave the success screen up for a moment. TubeTax reads it and confirms by itself.\n\n" +
+                    "Not confirmed? Open that payment's details in the UPI app (the screen showing the UPI transaction ID)." +
+                    (if (guardOn) "" else "\n\n⚠️ The TubeTax guard is off, so payments can't be confirmed. Turn it on first.")
             )
             .setView(box)
-            .setPositiveButton("Confirm", null)
-            .setNegativeButton("Cancel") { _, _ -> finish() }
-            .setOnCancelListener { finish() }
+            .setNegativeButton("Cancel") { _, _ -> Payments.clearPending(this); finish() }
+            .setCancelable(false)
             .create()
-        dialog.setOnShowListener {
-            // Keep the dialog open on a bad UTR (default would close it).
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val utr = input.text.toString().trim()
-                if (!isValidUtr(utr)) {
-                    input.error = "Enter the 12-digit UTR from the payment receipt"
-                } else {
-                    dialog.dismiss()
-                    onPaid("paid_manual", utr)
-                }
-            }
+        manualDialog?.show()
+    }
+
+    private var waitingManual = false
+    private var manualDialog: AlertDialog? = null
+
+    override fun onResume() {
+        super.onResume()
+        // The guard confirmed the manual payment while we were in the UPI app.
+        if (waitingManual && Payments.pending(this) == null) {
+            manualDialog?.dismiss()
+            Toast.makeText(this, "Payment confirmed. " + Payments.doneMessage(kind, amount), Toast.LENGTH_LONG).show()
+            finish()
         }
-        dialog.show()
     }
 
     private fun onPaid(status: String, txnId: String?) {
-        when (kind) {
-            KIND_UNINSTALL -> {
-                Ledger.recordUninstallPaid(this, amount, txnId)
-                Prefs(this).penalties.forEach { Notifier.cancelPenalty(this, it.day) }
-                Toast.makeText(this, "Paid ₹$amount — you have 10 minutes to uninstall", Toast.LENGTH_LONG).show()
-            }
-            KIND_UNLOCK -> {
-                Ledger.recordUnlock(this, day, amount, txnId)
-                Toast.makeText(this, "Paid ₹$amount — YouTube unlocked for the rest of today", Toast.LENGTH_LONG).show()
-            }
-            else -> {
-                Ledger.markPenalty(this, day, status, txnId)
-                Notifier.cancelPenalty(this, day)
-                Toast.makeText(this, "Penalty of ₹$amount marked as paid", Toast.LENGTH_LONG).show()
-            }
-        }
+        Payments.complete(this, kind, day, amount, status, txnId)
+        Toast.makeText(this, Payments.doneMessage(kind, amount), Toast.LENGTH_LONG).show()
         finish()
     }
 }

@@ -3,6 +3,7 @@ package com.tubetax.app
 import android.content.Intent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,13 +83,42 @@ class TamperAndUpiTest {
         assertFalse(Browser.isBrowser("com.google.android.youtube"))
     }
 
+    private val gpaySuccess = """
+        ₹999
+        Paid to Friend
+        friend@okicici
+        Completed · 29 Nov 2026, 2:10 pm
+        UPI transaction ID
+        432198765432
+        To: FRIEND KUMAR
+        From: SAGAR (HDFC Bank 1234)
+        Google transaction ID
+        CICAgPj9xYz
+    """.trimIndent()
+
     @Test
-    fun validatesUtr() {
-        assertTrue(PayActivity.isValidUtr("123456789012"))
-        assertTrue(PayActivity.isValidUtr(" 432198765432 "))
-        assertFalse(PayActivity.isValidUtr("12345"))
-        assertFalse(PayActivity.isValidUtr("12345678901a"))
-        assertFalse(PayActivity.isValidUtr("1234567890123"))
+    fun readsSuccessfulPaymentScreens() {
+        assertEquals("432198765432", PaymentScreen.findUtr(gpaySuccess, 999, "friend@okicici", "Friend"))
+        // PhonePe-style
+        assertEquals("612345678901", PaymentScreen.findUtr(
+            "Transaction Successful\n₹ 999\nFriend Kumar\nfriend@okicici\nUTR: 612345678901\nTransaction ID T2611291410", 999, "friend@okicici", "Friend"))
+        // Paytm-style, ₹1,500 with Indian grouping, payee matched by name only
+        assertEquals("998877665544", PaymentScreen.findUtr(
+            "Paid Successfully\nRs.1,500\nto Friend\nUPI Ref No: 998877665544", 1500, "friend@okicici", "Friend"))
+        assertEquals("1,00,000", PaymentScreen.indianGrouping(100000))
+    }
+
+    @Test
+    fun rejectsScreensThatDontProvePayment() {
+        assertNull("wrong amount", PaymentScreen.findUtr(gpaySuccess, 99, "friend@okicici", "Friend"))
+        assertNull("amount prefix", PaymentScreen.findUtr(gpaySuccess.replace("₹999", "₹9990"), 999, "friend@okicici", "Friend"))
+        assertNull("wrong payee", PaymentScreen.findUtr(gpaySuccess, 999, "other@ybl", "Someone"))
+        assertNull("failed", PaymentScreen.findUtr(gpaySuccess.replace("Completed", "Failed"), 999, "friend@okicici", "Friend"))
+        assertNull("pending", PaymentScreen.findUtr(gpaySuccess.replace("Completed", "Pending"), 999, "friend@okicici", "Friend"))
+        assertNull("pay screen before paying", PaymentScreen.findUtr(
+            "Paying Friend\nfriend@okicici\n₹999\nAdd a note\nProceed to pay", 999, "friend@okicici", "Friend"))
+        assertNull("no transaction id", PaymentScreen.findUtr(
+            "Paid to Friend\nfriend@okicici\n₹999\nCompleted", 999, "friend@okicici", "Friend"))
     }
 
     @Test

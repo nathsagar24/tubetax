@@ -203,11 +203,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun isGuardEnabled(): Boolean {
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val me = ComponentName(this, GuardService::class.java)
-        return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
-    }
+    private fun isGuardEnabled() = GuardStatus.isEnabled(this)
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 }
