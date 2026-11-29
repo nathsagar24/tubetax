@@ -15,7 +15,8 @@ tap_text() {  # tap_text "Label" [contains]
   done
   log "WARN: '$1' not found"; return 1
 }
-scroll_down() { adb shell input swipe 540 1500 540 700 400; sleep 0.8; }
+scroll_down() { adb shell input swipe 540 1100 540 450 400; sleep 0.8; }
+hide_kb() { adb shell dumpsys input_method | grep -q "mInputShown=true" && adb shell input keyevent KEYCODE_BACK; sleep 0.8; }
 scroll_up() { adb shell input swipe 540 700 540 1600 400; sleep 0.8; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
 type_into() {  # type_into id:fieldId "value"
@@ -65,13 +66,14 @@ tap_text "Allow"; sleep 1.5
 back; back; open_app
 adb shell cmd notification allow_listener $PKG/$PKG.GuardListener
 
-tap_text "3. Allow display over other apps" contains; sleep 1.5
+tap_text "3. Allow display over other apps" contains; sleep 2
+tap_text "TubeTax"; sleep 1.5
 tap_text "class:android.widget.Switch"; sleep 1.5
 back; open_app
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 
-tap_text "4. Allow notifications"; sleep 1
-tap_text "Allow"; sleep 1
+tap_text "4. Allow notifications"; sleep 2
+tap_text "Allow"; sleep 1.5
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 open_app; sleep 2
 rec_stop
@@ -85,9 +87,10 @@ scroll_down
 type_into id:etUninstallFee "700"
 scroll_down; scroll_down
 type_into id:etVpa "friend@okicici"
+scroll_down
 type_into id:etName "Friend"
-scroll_down; sleep 0.5
-tap_text id:btnSave; sleep 3
+hide_kb; scroll_down; sleep 0.5
+hide_kb; tap_text id:btnSave || { scroll_down; tap_text id:btnSave; }; sleep 3
 rec_stop
 
 # ---------- 04 uninstall protection ----------
