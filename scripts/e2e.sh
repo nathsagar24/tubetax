@@ -94,11 +94,31 @@ else
   echo "FAIL: no YouTube to test with"; fail=1
 fi
 
+echo "=== YouTube in Chrome after the limit ==="
+if adb shell pm list packages | grep -q "package:com.android.chrome$"; then
+  # Skip Chrome's first-run screens.
+  adb shell am set-debug-app --persistent com.android.chrome
+  adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-signin-promo" > /data/local/tmp/chrome-command-line'
+  adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true
+  adb shell input keyevent KEYCODE_HOME; sleep 1
+  adb shell am start -a android.intent.action.VIEW -d "https://www.wikipedia.org" -p com.android.chrome; sleep 12
+  t=$(top_activity); echo "chrome other site: $t"
+  adb exec-out screencap -p > "$OUT/12a_chrome_other_site.png"
+  check "other websites in Chrome still work" '[[ "$t" == *com.android.chrome* ]]'
+  adb shell am start -a android.intent.action.VIEW -d "https://m.youtube.com" -p com.android.chrome; sleep 12
+  t=$(top_activity); echo "chrome youtube: $t"
+  adb exec-out screencap -p > "$OUT/12b_chrome_youtube.png"
+  check "YouTube in Chrome is blocked after the limit" '[[ "$t" == *BlockActivity* ]]'
+else
+  echo "FAIL: Chrome not on emulator"; fail=1
+fi
+
 echo "=== Collect ==="
 for f in $(adb exec-out run-as $PKG ls files/shots 2>/dev/null); do
   adb exec-out run-as $PKG cat "files/shots/$f" > "$OUT/$f"
 done
 adb logcat -d > "$OUT/logcat.txt"
+grep " TubeTax" "$OUT/logcat.txt" | tail -60
 grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -B2 -A10 "Process: $PKG" > "$OUT/crashes.txt" || true
 check "no TubeTax crashes in logcat" '[ ! -s "$OUT/crashes.txt" ]'
 cat "$OUT/crashes.txt"

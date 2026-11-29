@@ -147,10 +147,9 @@ class ScreensTest {
     @Test
     fun f_prepareForYoutubeEndToEnd() {
         // scripts/e2e.sh then opens a stand-in YouTube and expects the block screen after ~1 minute.
-        val p = Prefs(ctx)
-        p.limitMin = 1
-        p.bankMs = 0
-        p.unlockedDays = emptySet()
+        // commit() (not apply()) so it's on disk before the test process is killed.
+        ctx.getSharedPreferences("tubetax", Context.MODE_PRIVATE).edit()
+            .putInt("limitMin", 1).putLong("bankMs", 0).remove("unlocked").commit()
         assertEquals(60_000L, Ledger.today(ctx).allowanceMs)
     }
 }

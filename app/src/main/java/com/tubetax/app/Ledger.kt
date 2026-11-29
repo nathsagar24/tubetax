@@ -23,7 +23,11 @@ data class TodayStatus(
 object Ledger {
 
     fun closeFinishedDays(ctx: Context): List<Penalty> =
-        closeFinishedDays(ctx, Usage.today()) { Usage.youtubeMsForDay(ctx, it) }
+        closeFinishedDays(ctx, Usage.today()) { youtubeMsForDay(ctx, it) }
+
+    /** App time (from Android's usage log) + browser time (from the guard). */
+    fun youtubeMsForDay(ctx: Context, day: Long): Long =
+        Usage.youtubeMsForDay(ctx, day) + Prefs(ctx).browserYoutubeMs(day)
 
     /** Testable core: `usageFor(day)` gives YouTube ms watched on that epoch day. */
     @Synchronized
@@ -71,7 +75,7 @@ object Ledger {
     fun today(ctx: Context): TodayStatus {
         val p = Prefs(ctx)
         val day = Usage.today()
-        val used = Usage.youtubeMsForDay(ctx, day)
+        val used = youtubeMsForDay(ctx, day)
         val limit = p.limitMin * 60_000L
         val allowance = limit + p.bankMs
         return TodayStatus(

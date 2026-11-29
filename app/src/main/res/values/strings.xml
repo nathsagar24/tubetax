@@ -1,3 +1,3 @@
 <resources>
-    <string name="guard_description">Detects when YouTube is open so TubeTax can enforce your daily YouTube limit. It reads screen text only on Settings and app-installer screens, to stop TubeTax being uninstalled or switched off without paying the uninstall fee. Nothing leaves your phone.</string>
+    <string name="guard_description">Detects when YouTube is open so TubeTax can enforce your daily YouTube limit. It reads the address bar of web browsers to spot YouTube there, and screen text on Settings and app-installer screens to stop TubeTax being uninstalled or switched off without paying the uninstall fee. Nothing leaves your phone.</string>
 </resources>

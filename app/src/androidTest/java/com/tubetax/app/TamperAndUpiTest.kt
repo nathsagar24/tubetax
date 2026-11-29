@@ -68,6 +68,21 @@ class TamperAndUpiTest {
     }
 
     @Test
+    fun recognisesYoutubeInTheAddressBar() {
+        for (u in listOf("youtube.com", "m.youtube.com/watch?v=abc", "https://www.youtube.com/shorts/x",
+                "music.youtube.com", "youtu.be/abc", "HTTPS://M.YOUTUBE.COM", "youtube.com:443/feed")) {
+            assertTrue(u, Browser.isYoutubeUrl(u))
+        }
+        for (u in listOf("google.com/search?q=youtube.com", "notyoutube.com", "youtube.com.evil.example",
+                "Search or type web address", "youtube", "", "en.wikipedia.org/wiki/YouTube")) {
+            assertFalse(u, Browser.isYoutubeUrl(u))
+        }
+        assertTrue(Browser.isBrowser("com.android.chrome"))
+        assertTrue(Browser.isBrowser("com.sec.android.app.sbrowser"))
+        assertFalse(Browser.isBrowser("com.google.android.youtube"))
+    }
+
+    @Test
     fun formatsDurations() {
         assertEquals("0m", Fmt.dur(-5))
         assertEquals("45m", Fmt.dur(45 * 60_000L))

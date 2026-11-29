@@ -115,6 +115,20 @@ class Prefs(ctx: Context) {
             sp.edit().putString("penalties", arr.toString()).apply()
         }
 
+    // ---- YouTube watched in a browser: per-day totals, {epochDay: ms} ----
+    fun browserYoutubeMs(day: Long): Long =
+        JSONObject(sp.getString("browserYt", "{}") ?: "{}").optLong(day.toString(), 0L)
+
+    @Synchronized
+    fun addBrowserYoutubeMs(day: Long, ms: Long) {
+        if (ms <= 0) return
+        val o = JSONObject(sp.getString("browserYt", "{}") ?: "{}")
+        o.put(day.toString(), o.optLong(day.toString(), 0L) + ms)
+        // Keep two weeks.
+        o.keys().asSequence().toList().filter { (it.toLongOrNull() ?: 0) < day - 14 }.forEach { o.remove(it) }
+        sp.edit().putString("browserYt", o.toString()).apply()
+    }
+
     val hasPayee get() = payeeVpa.contains("@")
     val totalDueRs get() = penalties.filter { it.isDue }.sumOf { it.amount }
 }

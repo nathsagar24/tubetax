@@ -4,6 +4,7 @@
 - **Daily limit**: you get N minutes of YouTube a day.
 - **Rollover**: minutes you don't use go into a "saved" bank (capped, default 300 min) and are added to later days.
 - **Penalty**: if you go over the limit and your saved minutes can't cover it, that day costs a fixed amount (₹), paid by UPI to the person you chose.
+- **Browsers count too**: YouTube opened in Chrome, Samsung Internet, Firefox, Edge, Brave, Opera, Vivaldi, Kiwi, Mi Browser or DuckDuckGo (spotted from the address bar) adds to the same daily total, and is blocked the same way once your time is up.
 - **Strict mode** (default): at zero, YouTube is closed and a block screen offers "Pay ₹X & unlock today".
   **Honour mode**: YouTube isn't blocked; the penalty becomes due when the day ends.
 - **No cheating mid-binge**: after the first setup, every settings change (limit, penalty, mode, uninstall fee, *and the payee*) applies from tomorrow.
@@ -31,7 +32,7 @@ Command line, if you have the Android SDK: `./gradlew assembleDebug`
 - **UPI can't pay without you.** No app can send UPI money silently. TubeTax opens your UPI app with the payee and amount filled in, and you enter your PIN. Truly automatic debits need UPI AutoPay mandates, which are only available to registered merchants.
 - Some UPI apps (notably Google Pay/PhonePe at times) block or limit "pay via link" payments to personal UPI IDs. If one fails, pick BHIM, Paytm, or your bank's app in the chooser.
 - Some UPI apps don't report success back to TubeTax. Use "I did pay" in that case.
-- Only the YouTube **app** is tracked. YouTube in a browser, YouTube Music, ReVanced, and background/PiP audio are not counted.
+- Tracked: the YouTube app and youtube.com in the browsers listed above. Not tracked: other browsers, YouTube Music app, ReVanced/modded apps, YouTube installed as a home-screen web app, and background/PiP audio.
 - **Uninstall protection is strong but not absolute.** Determined routes still exist: booting into Safe Mode (third-party apps, including the guard, are off, so you could deactivate the admin and uninstall), `adb uninstall` from a computer, or a factory reset. Nothing a normal app can do blocks those; it would take a full device-owner setup, which needs a factory-reset phone.
 - The guard spots tampering screens by reading their English text ("Uninstall", "Force stop", "Usage access"…). If your phone is in another language or uses unusual wording, some screens may slip through. Tell me the wording and it's a one-line fix.
 - After setup, Settings screens that show TubeTax next to those words are off-limits. That includes the accessibility list and the usage-access list, so to manage *other* apps there you'd have to pay or go through the 10-minute window.

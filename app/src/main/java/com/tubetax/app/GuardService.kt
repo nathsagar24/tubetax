@@ -5,27 +5,43 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
 
 /**
- * 1. YouTube guard: while YouTube is in front, checks the remaining allowance every 15 s and,
- *    in strict mode, sends you home with the block screen at zero.
- * 2. Tamper guard: on Settings / package-installer screens, if the screen is about removing or
- *    disabling TubeTax, backs out and shows the "pay to uninstall" screen instead.
+ * 1. YouTube app: while it's in front, checks the remaining allowance every 15 s and,
+ *    in strict mode, covers it with the block screen at zero.
+ * 2. YouTube in a browser: while a browser is in front, reads its address bar every 3 s.
+ *    Time on youtube.com counts toward the allowance, and it gets covered at zero too.
+ * 3. Tamper guard: on Settings / package-installer screens about removing or disabling
+ *    TubeTax, covers them with the "pay to uninstall" screen.
  */
 class GuardService : AccessibilityService() {
 
+    companion object { private const val TAG = "TubeTax" }
+
     private val handler = Handler(Looper.getMainLooper())
     private var youtubeInFront = false
+    private var browserInFront: String? = null
+    private var browserOnYoutube = false
+    private var lastBrowserTick = 0L
     private var imePackages: Set<String> = emptySet()
     private var lastIntercept = 0L
 
-    private val tick = object : Runnable {
+    private val appTick = object : Runnable {
         override fun run() {
             if (!youtubeInFront) return
-            checkYoutube()
+            checkLimit("app")
             handler.postDelayed(this, 15_000)
+        }
+    }
+
+    private val browserTick = object : Runnable {
+        override fun run() {
+            val pkg = browserInFront ?: return
+            checkBrowser(pkg)
+            handler.postDelayed(this, 3_000)
         }
     }
 
@@ -35,6 +51,7 @@ class GuardService : AccessibilityService() {
         super.onServiceConnected()
         imePackages = getSystemService(InputMethodManager::class.java)
             .enabledInputMethodList.map { it.packageName }.toSet()
+        Log.i(TAG, "guard connected")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -47,18 +64,55 @@ class GuardService : AccessibilityService() {
         }
 
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        // Keyboard and notification shade pop over YouTube without leaving it.
+        // Keyboard and notification shade pop over apps without leaving them.
         if (pkg == "com.android.systemui" || pkg in imePackages) return
 
         val isYt = pkg == Usage.YOUTUBE
-        if (isYt && !youtubeInFront) {
-            youtubeInFront = true
-            handler.removeCallbacks(tick)
-            handler.post(tick)
-        } else if (!isYt && youtubeInFront) {
-            youtubeInFront = false
-            handler.removeCallbacks(tick)
+        if (isYt != youtubeInFront) {
+            youtubeInFront = isYt
+            handler.removeCallbacks(appTick)
+            if (isYt) handler.post(appTick)
+            Log.i(TAG, "youtube app in front: $isYt")
         }
+
+        val browser = pkg.takeIf { Browser.isBrowser(it) }
+        if (browser != browserInFront) {
+            if (browserInFront != null) recordBrowserTime() // flush time up to leaving
+            browserInFront = browser
+            browserOnYoutube = false
+            lastBrowserTick = 0
+            handler.removeCallbacks(browserTick)
+            if (browser != null) handler.post(browserTick)
+            Log.i(TAG, "browser in front: $browser")
+        } else if (browser != null) {
+            // New page/tab inside the same browser: check soon.
+            handler.removeCallbacks(browserTick)
+            handler.postDelayed(browserTick, 500)
+        }
+    }
+
+    private fun checkBrowser(pkg: String) {
+        val root = rootInActiveWindow
+        if (root != null && root.packageName?.toString() == pkg) {
+            // If the bar isn't visible (fullscreen video), keep the last known answer.
+            Browser.addressBarText(root, pkg)?.let {
+                val yt = Browser.isYoutubeUrl(it)
+                if (yt != browserOnYoutube) Log.i(TAG, "browser youtube=$yt")
+                recordBrowserTime()
+                browserOnYoutube = yt
+            }
+        }
+        recordBrowserTime()
+        if (browserOnYoutube) checkLimit("browser")
+    }
+
+    /** Adds the time since the last tick to today's browser-YouTube total, if we were on YouTube. */
+    private fun recordBrowserTime() {
+        val now = SystemClock.elapsedRealtime()
+        if (browserOnYoutube && lastBrowserTick > 0) {
+            Prefs(this).addBrowserYoutubeMs(Usage.today(), minOf(now - lastBrowserTick, 10_000L))
+        }
+        lastBrowserTick = now
     }
 
     private fun checkTamper() {
@@ -72,6 +126,7 @@ class GuardService : AccessibilityService() {
         val now = SystemClock.uptimeMillis()
         if (now - lastIntercept < 1500) return
         lastIntercept = now
+        Log.i(TAG, "tamper screen intercepted")
         // Cover the screen directly. (Pressing Home first makes Android hold back
         // activity starts for ~5 s, so the cover would never show up.)
         startActivity(
@@ -80,18 +135,20 @@ class GuardService : AccessibilityService() {
         )
     }
 
-    private fun checkYoutube() {
+    private fun checkLimit(where: String) {
         val p = Prefs(this)
-        if (!p.configured || !Usage.hasAccess(this)) return
+        if (!p.configured) return
         Ledger.closeFinishedDays(this).forEach { Notifier.penaltyDue(this, it) }
 
         val s = Ledger.today(this)
+        Log.i(TAG, "check($where): used=${s.usedMs / 1000}s allowance=${s.allowanceMs / 1000}s unlocked=${s.unlocked}")
         if (s.unlocked) return
         val day = Usage.today()
 
         when {
             s.remainingMs <= 0 -> {
                 if (p.strict) {
+                    Log.i(TAG, "blocking ($where)")
                     startActivity(
                         Intent(this, BlockActivity::class.java)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -106,7 +163,7 @@ class GuardService : AccessibilityService() {
             s.remainingMs <= 5 * 60_000L && p.warned5Day != day -> {
                 p.warned5Day = day
                 Notifier.simple(this, 1, "5 minutes of YouTube left",
-                    "After that, ${if (p.strict) "YouTube gets blocked" else "you owe ₹${p.penaltyRs}"}.")
+                    "After that, ${if (p.strict) "YouTube gets blocked (app and browser)" else "you owe ₹${p.penaltyRs}"}.")
             }
         }
     }

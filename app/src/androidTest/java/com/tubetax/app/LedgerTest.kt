@@ -153,6 +153,21 @@ class LedgerTest {
     }
 
     @Test
+    fun browserYoutubeTimeCountsTowardTheLimit() {
+        val p = Prefs(ctx)
+        p.addBrowserYoutubeMs(today, min(25))
+        p.addBrowserYoutubeMs(today, min(5))
+        assertEquals(min(30), p.browserYoutubeMs(today))
+        assertTrue(Ledger.today(ctx).usedMs >= min(30))
+
+        // A past day: 40 min app + 30 min browser = 70 > 60 → penalty.
+        p.lastClosedDay = today - 2
+        p.addBrowserYoutubeMs(today - 1, min(30))
+        val pens = Ledger.closeFinishedDays(ctx, today) { d -> min(if (d == today - 1) 40 else 0) + p.browserYoutubeMs(d) }
+        assertEquals(1, pens.size)
+    }
+
+    @Test
     fun markingPenaltyPaidClearsIt() {
         val p = Prefs(ctx)
         p.lastClosedDay = today - 2
