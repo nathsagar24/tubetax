@@ -123,12 +123,15 @@ class ScreensTest {
     private val receipt999 = "Payment successful\n₹999\nPaid to Friend\nfriend@okicici\nUPI transaction ID\n432198765432"
 
     @Test
-    fun c1_failedUpiPaymentIsConfirmedOnlyFromARealReceiptScreen() {
-        // Make sure the guard is running in this process.
-        sh("settings put secure enabled_accessibility_services null")
+    fun c1_failedUpiPaymentIsConfirmedOnlyFromARealPaymentNotification() {
+        // Make sure the guard (notification listener) is running in this process.
+        // (Pause protection checks while we flip it, or that would count as switching it off.)
+        Prefs(ctx).uninstallAllowedUntil = System.currentTimeMillis() + 60_000
+        sh("cmd notification disallow_listener com.tubetax.app/com.tubetax.app.GuardListener")
         Thread.sleep(1000)
-        sh("settings put secure enabled_accessibility_services com.tubetax.app/com.tubetax.app.GuardService")
+        sh("cmd notification allow_listener com.tubetax.app/com.tubetax.app.GuardListener")
         Thread.sleep(3000)
+        Prefs(ctx).uninstallAllowedUntil = 0
 
         val today = Usage.today()
         Prefs(ctx).penalties = listOf(Penalty(today - 2, 999, "due")) // fake UPI refuses ₹999
@@ -144,12 +147,12 @@ class ScreensTest {
             onView(withText("Copy UPI ID")).inRoot(isDialog()).check(matches(isDisplayed()))
             assertEquals(999, Payments.pending(ctx)?.amount)
 
-            // A receipt for the wrong amount doesn't count.
+            // A payment notification for the wrong amount doesn't count.
             showReceipt(receipt999.replace("₹999", "₹99"))
             Thread.sleep(4000)
             assertEquals(999, Prefs(ctx).totalDueRs)
 
-            // The real receipt does.
+            // The right one does.
             showReceipt(receipt999)
             Thread.sleep(4000)
             shot("04d_receipt_seen")
@@ -159,7 +162,7 @@ class ScreensTest {
         assertEquals("432198765432", pen.txnId)
         assertEquals(null, Payments.pending(ctx))
 
-        // The same receipt can't pay a second penalty.
+        // The same payment can't pay a second penalty.
         Prefs(ctx).penalties = listOf(Penalty(today - 3, 999, "due"))
         Payments.startPending(ctx, PayActivity.KIND_PENALTY, today - 3, 999)
         showReceipt(receipt999)
@@ -217,6 +220,24 @@ class ScreensTest {
                 assertTrue(title, title.contains("₹700")) // fee only: the penalty was paid in test c
             }
         }
+    }
+
+    @Test
+    fun y_switchingOffAProtectionCostsTheUninstallFee() {
+        val p = Prefs(ctx)
+        p.penalties = emptyList()
+        Protection.check(ctx)
+        assertTrue("all protections on → armed", p.protectionArmed)
+        assertEquals(0, p.totalDueRs)
+        sh("appops set com.tubetax.app SYSTEM_ALERT_WINDOW deny")
+        Thread.sleep(500)
+        Protection.check(ctx)
+        Protection.check(ctx) // only once per day
+        val pen = p.penalties.single()
+        assertEquals(Penalty.TAMPER, pen.reason)
+        assertEquals(700, pen.amount)
+        sh("appops set com.tubetax.app SYSTEM_ALERT_WINDOW allow")
+        p.penalties = emptyList()
     }
 
     @Test

@@ -35,16 +35,19 @@ class PayActivity : AppCompatActivity() {
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_DAY = "day"
         private const val EXTRA_AMOUNT = "amount"
+        private const val EXTRA_REASON = "reason"
 
-        fun intent(ctx: Context, kind: String, day: Long, amount: Int) =
+        fun intent(ctx: Context, kind: String, day: Long, amount: Int, reason: String = Penalty.YOUTUBE) =
             Intent(ctx, PayActivity::class.java)
                 .putExtra(EXTRA_KIND, kind).putExtra(EXTRA_DAY, day).putExtra(EXTRA_AMOUNT, amount)
+                .putExtra(EXTRA_REASON, reason)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     private lateinit var kind: String
     private var day = 0L
     private var amount = 0
+    private var reason = Penalty.YOUTUBE
     private var triedPackage: String? = null
     private val failedPackages = mutableSetOf<String>()
 
@@ -64,6 +67,7 @@ class PayActivity : AppCompatActivity() {
         kind = intent.getStringExtra(EXTRA_KIND) ?: KIND_PENALTY
         day = intent.getLongExtra(EXTRA_DAY, Usage.today())
         amount = intent.getIntExtra(EXTRA_AMOUNT, Prefs(this).penaltyRs)
+        reason = intent.getStringExtra(EXTRA_REASON) ?: Penalty.YOUTUBE
         if (savedInstanceState != null) return
         val p = Prefs(this)
         if (!p.hasPayee) {
@@ -132,7 +136,7 @@ class PayActivity : AppCompatActivity() {
                     "showing a false \"bank limit\" error. "
                 else "The UPI app didn't report a successful payment of ₹$amount. ") +
                     (if (others.isNotEmpty()) "Try another UPI app (PhonePe, Paytm and BHIM usually work), or pay manually."
-                    else "You can pay manually from any UPI app; TubeTax confirms it from the UPI app's success screen.")
+                    else "You can pay manually from any UPI app; TubeTax confirms it from your bank's SMS.")
             )
             .apply {
                 if (others.isNotEmpty()) setPositiveButton("Try another UPI app") { _, _ -> chooseAppAndPay() }
@@ -145,12 +149,12 @@ class PayActivity : AppCompatActivity() {
     }
 
     /**
-     * Pay by hand inside any UPI app. TubeTax's guard reads the UPI app's success screen and
-     * confirms automatically; there's no number to type in (a typed number can't be checked).
+     * Pay by hand inside any UPI app. TubeTax's guard confirms it from the bank's SMS (sent from a
+     * bank sender ID like "AX-HDFCBK") or the UPI app's own notification; there's no number to type in.
      */
     private fun showManual() {
         val p = Prefs(this)
-        Payments.startPending(this, kind, day, amount)
+        Payments.startPending(this, kind, day, amount, reason)
         waitingManual = true
         val copy = com.google.android.material.button.MaterialButton(
             this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
@@ -174,16 +178,16 @@ class PayActivity : AppCompatActivity() {
             addView(cancel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
         }
-        val guardOn = GuardStatus.isEnabled(this)
+        val guardOn = GuardListener.isEnabled(this)
         manualDialog = MaterialAlertDialogBuilder(this)
             .setTitle("Pay ₹$amount manually")
             .setMessage(
                 "To: ${p.payeeName.ifBlank { "your payee" }} (${p.payeeVpa})\n\n" +
                     "1. Copy the UPI ID.\n" +
                     "2. In any UPI app (Google Pay works this way), pay ₹$amount to that UPI ID.\n" +
-                    "3. Leave the success screen up for a moment. TubeTax confirms by itself.\n\n" +
-                    "Not confirmed? Open the payment's details." +
-                    (if (guardOn) "" else "\n\n⚠️ The TubeTax guard is off, so payments can't be confirmed. Turn it on first.")
+                    "3. TubeTax confirms by itself when your bank's SMS (or the UPI app's notification) arrives.\n\n" +
+                    "Keep this screen open or come back to it." +
+                    (if (guardOn) "" else "\n\n⚠️ TubeTax's notification access is off, so payments can't be confirmed. Turn it on first.")
             )
             .setView(box)
             .setOnCancelListener { Payments.clearPending(this); finish() }
@@ -205,7 +209,7 @@ class PayActivity : AppCompatActivity() {
     }
 
     private fun onPaid(status: String, txnId: String?) {
-        Payments.complete(this, kind, day, amount, status, txnId)
+        Payments.complete(this, kind, day, amount, status, txnId, reason)
         Toast.makeText(this, Payments.doneMessage(kind, amount), Toast.LENGTH_LONG).show()
         finish()
     }

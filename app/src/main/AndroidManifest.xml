@@ -6,6 +6,8 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Lets TubeTax put its time's-up screen in front of YouTube / the browser. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Android 11+: lets us see which UPI apps are installed -->
     <queries>
@@ -72,6 +74,7 @@
                 android:resource="@xml/device_admin" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                <action android:name="android.app.action.DEVICE_ADMIN_DISABLED" />
             </intent-filter>
         </receiver>
 
@@ -80,17 +83,15 @@
             android:excludeFromRecents="true"
             android:theme="@style/Theme.TubeTax.Translucent" />
 
+        <!-- The guard: watches what's playing (media sessions) and payment notifications. -->
         <service
-            android:name=".GuardService"
-            android:exported="false"
-            android:label="TubeTax YouTube guard"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            android:name=".GuardListener"
+            android:exported="true"
+            android:label="TubeTax guard"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/guard_service" />
         </service>
     </application>
 </manifest>

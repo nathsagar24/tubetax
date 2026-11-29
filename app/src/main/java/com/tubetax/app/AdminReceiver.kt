@@ -14,8 +14,12 @@ class AdminReceiver : DeviceAdminReceiver() {
 
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence {
         val p = Prefs(context)
-        return "Turning this off lets TubeTax be uninstalled for free. Use \"Uninstall TubeTax\" inside the app " +
-            "instead. The uninstall fee is ₹${p.uninstallFeeRs}."
+        return "Turning this off costs the uninstall fee (₹${p.uninstallFeeRs}), charged straight away. " +
+            "To leave TubeTax, use \"Uninstall TubeTax\" inside the app."
+    }
+
+    override fun onDisabled(context: Context, intent: Intent) {
+        Protection.check(context)
     }
 
     companion object {

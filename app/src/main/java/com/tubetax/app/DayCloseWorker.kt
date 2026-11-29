@@ -13,6 +13,7 @@ class DayCloseWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, param
 
     override fun doWork(): Result {
         val ctx = applicationContext
+        Protection.check(ctx)
         Ledger.closeFinishedDays(ctx)
         // (Re)post every unpaid penalty once per day, so a dismissed one comes back.
         val p = Prefs(ctx)

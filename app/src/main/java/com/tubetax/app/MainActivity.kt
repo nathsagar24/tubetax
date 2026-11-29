@@ -64,15 +64,22 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.btnAccess).setOnClickListener {
             MaterialAlertDialogBuilder(this)
-                .setTitle("Turn on the YouTube guard")
-                .setMessage("On the next screen open \"Installed apps\" (or \"Downloaded apps\") → TubeTax YouTube guard → On.\n\n" +
-                    "If it's greyed out (\"Restricted setting\"): go to Settings → Apps → TubeTax → ⋮ menu → " +
+                .setTitle("Allow notification access")
+                .setMessage("On the next screen, switch on TubeTax.\n\n" +
+                    "TubeTax uses it to see when YouTube is playing in a browser (to count it and pause it at your limit) " +
+                    "and to confirm manual payments from your bank's SMS. It doesn't store or send your notifications anywhere.\n\n" +
+                    "If it's greyed out (\"Restricted setting\"): Settings → Apps → TubeTax → ⋮ menu → " +
                     "\"Allow restricted settings\", then try again.")
-                .setPositiveButton("Open settings") { _, _ -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                .setPositiveButton("Open settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
                 .setNeutralButton("Open app info") { _, _ ->
                     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                 }
                 .show()
+        }
+        findViewById<Button>(R.id.btnOverlay).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
         findViewById<Button>(R.id.btnNotif).setOnClickListener {
             if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -124,17 +131,21 @@ class MainActivity : AppCompatActivity() {
 
         // Permissions
         val usageOk = Usage.hasAccess(this)
-        val guardOk = isGuardEnabled()
+        val guardOk = GuardListener.isEnabled(this)
+        val overlayOk = Settings.canDrawOverlays(this)
+        Protection.check(this)
         val notifOk = NotificationManagerCompat.from(this).areNotificationsEnabled()
         val adminOk = AdminReceiver.isActive(this)
         findViewById<TextView>(R.id.tvPerms).text = buildString {
             append(if (usageOk) "✅" else "❌").append(" Usage access\n")
-            append(if (guardOk) "✅" else "❌").append(" YouTube guard (accessibility)\n")
+            append(if (guardOk) "✅" else "❌").append(" Notification access\n")
+            append(if (overlayOk) "✅" else "❌").append(" Display over other apps\n")
             append(if (notifOk) "✅" else "❌").append(" Notifications\n")
             append(if (adminOk) "✅" else "❌").append(" Uninstall protection")
         }
         findViewById<Button>(R.id.btnUsage).visibility = if (usageOk) View.GONE else View.VISIBLE
         findViewById<Button>(R.id.btnAccess).visibility = if (guardOk) View.GONE else View.VISIBLE
+        findViewById<Button>(R.id.btnOverlay).visibility = if (overlayOk) View.GONE else View.VISIBLE
         findViewById<Button>(R.id.btnNotif).visibility = if (notifOk) View.GONE else View.VISIBLE
         findViewById<Button>(R.id.btnAdmin).visibility = if (adminOk) View.GONE else View.VISIBLE
 
@@ -183,7 +194,7 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             }
-            val label = when (pen.status) {
+            val label = (if (pen.reason == Penalty.TAMPER) "protection off · " else "") + when (pen.status) {
                 "due" -> "due"
                 "unlock" -> "paid to unlock"
                 "uninstall" -> "uninstall fee"
@@ -196,14 +207,12 @@ class MainActivity : AppCompatActivity() {
             if (pen.isDue) row.addView(Button(this).apply {
                 text = "Pay"
                 setOnClickListener {
-                    startActivity(PayActivity.intent(this@MainActivity, PayActivity.KIND_PENALTY, pen.day, pen.amount))
+                    startActivity(PayActivity.intent(this@MainActivity, PayActivity.KIND_PENALTY, pen.day, pen.amount, pen.reason))
                 }
             })
             list.addView(row)
         }
     }
-
-    private fun isGuardEnabled() = GuardStatus.isEnabled(this)
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 }

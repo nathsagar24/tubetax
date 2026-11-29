@@ -42,11 +42,13 @@ object Notifier {
         val date = LocalDate.ofEpochDay(pen.day).format(DateTimeFormatter.ofPattern("EEE d MMM"))
         val who = p.payeeName.ifBlank { p.payeeVpa.ifBlank { "your payee" } }
         val payPi = PendingIntent.getActivity(
-            ctx, idFor(pen.day),
-            PayActivity.intent(ctx, PayActivity.KIND_PENALTY, pen.day, pen.amount),
+            ctx, idFor(pen.day, pen.reason),
+            PayActivity.intent(ctx, PayActivity.KIND_PENALTY, pen.day, pen.amount, pen.reason),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val text = "You went over your YouTube limit on $date. Tap to send ₹${pen.amount} to $who."
+        val why = if (pen.reason == Penalty.TAMPER) "A TubeTax protection was switched off on $date."
+            else "You went over your YouTube limit on $date."
+        val text = "$why Tap to send ₹${pen.amount} to $who."
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle("₹${pen.amount} penalty due")
@@ -56,12 +58,14 @@ object Notifier {
             .addAction(0, "Pay ₹${pen.amount}", payPi)
             .setOngoing(true) // stays until paid
             .build()
-        try { NotificationManagerCompat.from(ctx).notify(idFor(pen.day), n) } catch (_: SecurityException) {}
+        try { NotificationManagerCompat.from(ctx).notify(idFor(pen.day, pen.reason), n) } catch (_: SecurityException) {}
     }
 
-    fun cancelPenalty(ctx: Context, day: Long) = NotificationManagerCompat.from(ctx).cancel(idFor(day))
+    fun cancelPenalty(ctx: Context, day: Long, reason: String = Penalty.YOUTUBE) =
+        NotificationManagerCompat.from(ctx).cancel(idFor(day, reason))
 
-    private fun idFor(day: Long) = 1000 + (day % 100_000).toInt()
+    private fun idFor(day: Long, reason: String) =
+        (if (reason == Penalty.TAMPER) 200_000 else 100_000) + (day % 90_000).toInt()
 }
 
 object Fmt {

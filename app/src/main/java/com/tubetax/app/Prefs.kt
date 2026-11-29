@@ -4,16 +4,25 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One day's penalty. status: "due", "paid" (paid via UPI), "paid_manual" (you marked it paid), "unlock" (paid to unlock that day). */
-data class Penalty(val day: Long, val amount: Int, var status: String, var txnId: String? = null) {
+/**
+ * One penalty. status: "due", "paid", "unlock" (paid to unlock that day), "uninstall".
+ * reason: YOUTUBE (went over the limit) or TAMPER (a protection was switched off).
+ */
+data class Penalty(
+    val day: Long, val amount: Int, var status: String, var txnId: String? = null, val reason: String = YOUTUBE,
+) {
     val isDue get() = status == "due"
 
-    fun toJson() = JSONObject().put("day", day).put("amount", amount).put("status", status).put("txn", txnId ?: "")
+    fun toJson() = JSONObject().put("day", day).put("amount", amount).put("status", status)
+        .put("txn", txnId ?: "").put("reason", reason)
 
     companion object {
+        const val YOUTUBE = "youtube"
+        const val TAMPER = "tamper"
+
         fun fromJson(o: JSONObject) = Penalty(
             o.getLong("day"), o.getInt("amount"), o.getString("status"),
-            o.optString("txn").ifBlank { null }
+            o.optString("txn").ifBlank { null }, o.optString("reason").ifBlank { YOUTUBE },
         )
     }
 }
@@ -137,6 +146,13 @@ class Prefs(ctx: Context) {
     var usedUtrs: Set<String>
         get() = sp.getStringSet("usedUtrs", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("usedUtrs", v.toSet()).commit().let { }
+
+    var adminWasActive: Boolean
+        get() = sp.getBoolean("adminWasActive", false)
+        set(v) = sp.edit().putBoolean("adminWasActive", v).apply()
+    var protectionArmed: Boolean
+        get() = sp.getBoolean("armed", false)
+        set(v) = sp.edit().putBoolean("armed", v).apply()
 
     var lastUpiPackage: String?
         get() = sp.getString("lastUpiPkg", null)

@@ -53,7 +53,7 @@ object Ledger {
                     bank -= over
                 } else {
                     bank = 0
-                    val alreadyPaid = d in p.unlockedDays || all.any { it.day == d }
+                    val alreadyPaid = d in p.unlockedDays || all.any { it.day == d && it.reason == Penalty.YOUTUBE }
                     if (!alreadyPaid && p.penaltyRs > 0) {
                         val pen = Penalty(d, p.penaltyRs, "due")
                         all += pen
@@ -146,10 +146,10 @@ object Ledger {
         }
     }
 
-    fun markPenalty(ctx: Context, day: Long, status: String, txnId: String?) {
+    fun markPenalty(ctx: Context, day: Long, status: String, txnId: String?, reason: String = Penalty.YOUTUBE) {
         val p = Prefs(ctx)
         p.penalties = p.penalties.map {
-            if (it.day == day && it.isDue) it.copy(status = status, txnId = txnId) else it
+            if (it.day == day && it.reason == reason && it.isDue) it.copy(status = status, txnId = txnId) else it
         }
     }
 
@@ -164,6 +164,7 @@ object Ledger {
     fun recordUnlock(ctx: Context, day: Long, amount: Int, txnId: String?) {
         val p = Prefs(ctx)
         p.unlockedDays = p.unlockedDays + day
-        p.penalties = p.penalties.filterNot { it.day == day } + Penalty(day, amount, "unlock", txnId)
+        p.penalties = p.penalties.filterNot { it.day == day && it.reason == Penalty.YOUTUBE } +
+            Penalty(day, amount, "unlock", txnId)
     }
 }

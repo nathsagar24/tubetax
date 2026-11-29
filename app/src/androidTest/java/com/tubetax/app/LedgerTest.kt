@@ -168,6 +168,22 @@ class LedgerTest {
     }
 
     @Test
+    fun protectionPenaltyIsSeparateFromYoutubePenalty() {
+        val p = Prefs(ctx)
+        p.lastClosedDay = today - 2
+        p.penalties = listOf(Penalty(today - 1, 500, "due", null, Penalty.TAMPER))
+        // Going over the limit the same day still costs the YouTube penalty too.
+        val pens = close(mapOf(today - 1 to 200))
+        assertEquals(1, pens.size)
+        assertEquals(600, p.totalDueRs)
+        // Paying one doesn't pay the other.
+        Ledger.markPenalty(ctx, today - 1, "paid", "X1", Penalty.TAMPER)
+        assertEquals(100, p.totalDueRs)
+        Ledger.markPenalty(ctx, today - 1, "paid", "X2")
+        assertEquals(0, p.totalDueRs)
+    }
+
+    @Test
     fun markingPenaltyPaidClearsIt() {
         val p = Prefs(ctx)
         p.lastClosedDay = today - 2

@@ -12,41 +12,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 @RunWith(AndroidJUnit4::class)
 class TamperAndUpiTest {
 
-    private fun t(s: String, admin: Boolean = true, usage: Boolean = true) =
-        Tamper.looksLikeTampering(s.lowercase(), admin, usage)
-
-    @Test
-    fun catchesScreensThatRemoveTubeTax() {
-        assertTrue(t("App info\nTubeTax\nversion 1.0\nOpen\nUninstall\nForce stop"))
-        assertTrue(t("TubeTax\nDo you want to uninstall this app?\nCancel\nOK"))
-        assertTrue(t("Storage\nTubeTax\nClear storage\nClear cache"))
-        assertTrue(t("TubeTax YouTube guard\nUse TubeTax YouTube guard\nOff"))
-        assertTrue(t("Stop TubeTax YouTube guard?\nCancel\nStop"))
-        assertTrue(t("Device admin apps\nTubeTax\nDeactivate this device admin app"))
-        assertTrue(t("Usage access\nTubeTax\nPermit usage access"))
-    }
-
-    @Test
-    fun ignoresSetupScreensAndUnrelatedScreens() {
-        // Activating the admin for the first time (page also has an "Uninstall app" button).
-        assertFalse(t("Activate device admin app?\nTubeTax\nActivate this admin app\nUninstall app", admin = false))
-        // Granting usage access the first time.
-        assertFalse(t("Usage access\nTubeTax\nPermit usage access", usage = false))
-        // Other apps' uninstall pages, and plain lists.
-        assertFalse(t("App info\nInstagram\nUninstall\nForce stop"))
-        assertFalse(t("Apps\nCalculator\nTubeTax\nYouTube"))
-        assertFalse(t("Notifications\nTubeTax\nAll TubeTax notifications"))
-    }
-
-    @Test
-    fun watchedPackages() {
-        assertTrue(Tamper.isWatchedPackage("com.android.settings"))
-        assertTrue(Tamper.isWatchedPackage("com.google.android.packageinstaller"))
-        assertTrue(Tamper.isWatchedPackage("com.miui.securitycenter"))
-        assertFalse(Tamper.isWatchedPackage("com.google.android.youtube"))
-        assertFalse(Tamper.isWatchedPackage("com.tubetax.app"))
-    }
-
     @Test
     fun parsesUpiResults() {
         val ok = Upi.parse(Intent().putExtra("response", "txnId=ABC123&responseCode=00&Status=SUCCESS&txnRef=x"))
@@ -69,18 +34,43 @@ class TamperAndUpiTest {
     }
 
     @Test
-    fun recognisesYoutubeInTheAddressBar() {
+    fun recognisesYoutubeInBrowserMediaNotifications() {
         for (u in listOf("youtube.com", "m.youtube.com/watch?v=abc", "https://www.youtube.com/shorts/x",
                 "music.youtube.com", "youtu.be/abc", "HTTPS://M.YOUTUBE.COM", "youtube.com:443/feed")) {
             assertTrue(u, Browser.isYoutubeUrl(u))
         }
-        for (u in listOf("google.com/search?q=youtube.com", "notyoutube.com", "youtube.com.evil.example",
-                "Search or type web address", "youtube", "", "en.wikipedia.org/wiki/YouTube")) {
+        for (u in listOf("google.com/search?q=youtube.com", "notyoutube.com", "youtube.com.evil.example", "youtube", "")) {
             assertFalse(u, Browser.isYoutubeUrl(u))
         }
-        assertTrue(Browser.isBrowser("com.android.chrome"))
-        assertTrue(Browser.isBrowser("com.sec.android.app.sbrowser"))
-        assertFalse(Browser.isBrowser("com.google.android.youtube"))
+        assertTrue(Browser.mentionsYoutube("Funny cat video\nm.youtube.com"))
+        assertTrue(Browser.mentionsYoutube("Chrome • www.youtube.com"))
+        assertTrue(Browser.mentionsYoutube("youtube.com"))
+        assertFalse(Browser.mentionsYoutube("Funny cat video\nwww.wikipedia.org"))
+        assertFalse(Browser.mentionsYoutube("notyoutube.com"))
+        assertFalse(Browser.mentionsYoutube("google.com/search?q=youtube.com"))
+        assertFalse(Browser.mentionsYoutube("YouTube Music"))
+    }
+
+    @Test
+    fun recognisesBankSmsSenders() {
+        for (s in listOf("AX-HDFCBK", "JD-SBIUPI-S", "VM-ICICIT", "ad-kotakb")) assertTrue(s, GuardListener.isBankSender(s))
+        for (s in listOf("+919876543210", "HDFC Bank", "Mom", "AX HDFCBK", "98765")) assertFalse(s, GuardListener.isBankSender(s))
+    }
+
+    @Test
+    fun readsBankSms() {
+        // HDFC-style
+        assertEquals("432198765432", PaymentScreen.findUtr(
+            "Sent Rs.999.00\nFrom HDFC Bank A/C *1234\nTo FRIEND KUMAR\nOn 29/11/26\nRef 432198765432\nNot You? Call 18002586161",
+            999, "friend@okicici", "Friend"))
+        // SBI-style with VPA
+        assertEquals("612345678901", PaymentScreen.findUtr(
+            "Dear UPI user A/C X1234 debited by 999.0 on date 29Nov26 trf to friend@okicici Refno 612345678901. If not u? call 1800111109. -SBI",
+            999, "friend@okicici", "Friend"))
+        // Money to someone else isn't accepted
+        assertNull(PaymentScreen.findUtr(
+            "Sent Rs.999.00\nFrom HDFC Bank A/C *1234\nTo SAGAR NATH\nOn 29/11/26\nRef 432198765432",
+            999, "friend@okicici", "Friend"))
     }
 
     private val gpaySuccess = """

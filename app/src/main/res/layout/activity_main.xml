@@ -38,13 +38,16 @@
             android:text="1. Grant usage access" />
         <Button android:id="@+id/btnAccess" style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="2. Turn on TubeTax accessibility guard" />
+            android:text="2. Allow notification access (counts YouTube in browsers)" />
+        <Button android:id="@+id/btnOverlay" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="3. Allow display over other apps (time's-up screen)" />
         <Button android:id="@+id/btnNotif" style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="3. Allow notifications" />
+            android:text="4. Allow notifications" />
         <Button android:id="@+id/btnAdmin" style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="4. Turn on uninstall protection" />
+            android:text="5. Turn on uninstall protection" />
 
         <!-- Pending penalties -->
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -102,7 +105,7 @@
         </com.google.android.material.textfield.TextInputLayout>
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:hint="Their name">
+            android:layout_marginTop="8dp" android:hint="Their name (as their bank shows it)">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/etName"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPersonName" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -112,7 +115,7 @@
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:textSize="12sp"
-            android:text="Unused minutes roll over (up to the cap). A day only costs money if you go past the limit AND your saved minutes can't cover it. After first setup, every change here (including the payee) applies from tomorrow, so you can't dodge a penalty in the moment." />
+            android:text="Unused minutes roll over (up to the cap). A day only costs money if you go past the limit AND your saved minutes can't cover it. After first setup, every change here (including the payee) applies from tomorrow, so you can't dodge a penalty in the moment. Switching off any of the setup permissions costs the uninstall fee." />
 
         <Button android:id="@+id/btnUninstall" style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent" android:layout_height="wrap_content"
