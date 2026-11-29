@@ -2,7 +2,7 @@
 
 _Last updated: 29 November 2026_
 
-TubeTax is a personal YouTube time limiter. It runs entirely on your phone. **TubeTax has no servers and no account, and it does not collect, upload, sell or share any of your data.** The developer cannot see anything you do in the app.
+TubeTax is a personal YouTube time limiter. It runs on your phone. **TubeTax has no servers and no account. Your YouTube usage, rules, payments and the screens and notifications it reads stay on your phone, and the developer cannot see anything you do in the app.** The one exception is Google ML Kit's diagnostics, described below.
 
 ## What TubeTax uses on your phone, and why
 
@@ -14,6 +14,10 @@ TubeTax is a personal YouTube time limiter. It runs entirely on your phone. **Tu
 | **Notifications** | To warn you before your limit and remind you of unpaid penalties. | — |
 | **Photos you choose** | If you pick or share a payment receipt image, TubeTax reads its text on your phone (Google ML Kit, on-device) to confirm the payment. The image is not copied or uploaded. | Stays on your phone. |
 | **Saved to Photos** | "Save QR" saves a UPI payment QR code to Pictures/TubeTax, only when you tap it. | Your phone's gallery. |
+
+## Google ML Kit diagnostics
+
+TubeTax uses Google's ML Kit to read payment receipts on your phone. ML Kit sends Google basic diagnostic information: device information (such as manufacturer, model and Android version), app information (package name and version) and performance metrics. Google uses it for diagnostics and usage analytics; it is encrypted in transit and not shared with third parties. Your receipt images and their text are not sent. See [ML Kit's data disclosure](https://developers.google.com/ml-kit/android-data-disclosure).
 
 ## What TubeTax stores
 

@@ -96,4 +96,10 @@ jobs:
         run: |
           TAG="v1.0.${{ github.run_number }}"
           cp app/build/outputs/apk/sideload/release/app-sideload-release.apk TubeTax.apk
-          gh release create "$TAG" TubeTax.apk docs/TubeTax-demo.mp4 --title "TubeTax $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
+          FILES="TubeTax.apk docs/TubeTax-demo.mp4"
+          # The Play bundle only when it's signed with the real upload key (Play rejects debug-signed bundles).
+          if [ -n "${TUBETAX_KEYSTORE:-}" ]; then
+            cp app/build/outputs/bundle/playRelease/app-play-release.aab TubeTax-play.aab
+            FILES="$FILES TubeTax-play.aab"
+          fi
+          gh release create "$TAG" $FILES --title "TubeTax $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
