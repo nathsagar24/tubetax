@@ -11,6 +11,10 @@ except Exception:
 nodes = list(root.iter("node"))
 def label(n): return (n.get("text") or "") or (n.get("content-desc") or "")
 def match(n):
+    if target.startswith("id:"):
+        return (n.get("resource-id") or "").endswith("/" + target[3:])
+    if target.startswith("class:"):
+        return (n.get("class") or "") == target[6:]
     t = label(n).strip()
     return t.lower() == target.lower() or (contains and target.lower() in t.lower())
 for n in nodes:

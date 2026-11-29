@@ -1,6 +1,7 @@
 name: build-and-test
 on:
   push:
+    branches-ignore: [demo-video, demo-output, ci-output]
   workflow_dispatch:
 
 jobs:

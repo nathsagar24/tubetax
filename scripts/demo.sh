@@ -18,8 +18,8 @@ tap_text() {  # tap_text "Label" [contains]
 scroll_down() { adb shell input swipe 540 1500 540 700 400; sleep 0.8; }
 scroll_up() { adb shell input swipe 540 700 540 1600 400; sleep 0.8; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1; }
-type_into() {  # type_into "Field hint" "value"
-  tap_text "$1" contains || return
+type_into() {  # type_into id:fieldId "value"
+  tap_text "$1" || return
   adb shell input keyevent KEYCODE_MOVE_END
   for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent KEYCODE_DEL; done
   adb shell input text "$2"; sleep 0.6
@@ -52,21 +52,21 @@ rec_stop
 # ---------- 02 permissions ----------
 rec_start 02_permissions
 tap_text "1. Grant usage access"; sleep 1.5
-tap_text "TubeTax"; sleep 1
-tap_text "Permit usage access" contains; sleep 1
+tap_text "TubeTax"; sleep 1.5
+tap_text "class:android.widget.Switch"; sleep 1.5
 back; back; open_app
 adb shell appops get $PKG GET_USAGE_STATS | grep -q allow || adb shell appops set $PKG GET_USAGE_STATS allow
 
 tap_text "2. Allow notification access" contains; sleep 1
 tap_text "Open settings"; sleep 1.5
-tap_text "TubeTax"; sleep 1
-tap_text "Allow notification access" contains; sleep 1
-tap_text "Allow"; sleep 1
+tap_text "TubeTax"; sleep 1.5
+tap_text "class:android.widget.Switch"; sleep 1.5
+tap_text "Allow"; sleep 1.5
 back; back; open_app
 adb shell cmd notification allow_listener $PKG/$PKG.GuardListener
 
 tap_text "3. Allow display over other apps" contains; sleep 1.5
-tap_text "Allow display over other apps" contains; sleep 1
+tap_text "class:android.widget.Switch"; sleep 1.5
 back; open_app
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 
@@ -79,25 +79,26 @@ rec_stop
 # ---------- 03 rules ----------
 rec_start 03_rules
 scroll_down
-type_into "Daily YouTube limit" "1"
-type_into "Penalty per missed day" "150"
-adb shell input keyevent KEYCODE_BACK; scroll_down
-type_into "Fee to uninstall" "700"
-adb shell input keyevent KEYCODE_BACK; scroll_down; scroll_down
-type_into "Their UPI ID" "friend@okicici"
-type_into "Their name" "Friend"
-adb shell input keyevent KEYCODE_BACK; sleep 0.5; scroll_down
-tap_text "Save"; sleep 3
+type_into id:etLimit "1"
+type_into id:etPenalty "150"
+scroll_down
+type_into id:etUninstallFee "700"
+scroll_down; scroll_down
+type_into id:etVpa "friend@okicici"
+type_into id:etName "Friend"
+scroll_down; sleep 0.5
+tap_text id:btnSave; sleep 3
 rec_stop
 
 # ---------- 04 uninstall protection ----------
 rec_start 04_protection
-tap_text "Finish setup"; sleep 1.5
-tap_text "5. Turn on uninstall protection"; sleep 2
+tap_text id:btnFinishSetup; sleep 1.5
+tap_text id:btnAdmin; sleep 2.5
 scroll_down
-tap_text "Activate this device admin app" contains; sleep 2
+tap_text "Activate" contains; sleep 2
 adb shell dpm set-active-admin $PKG/.AdminReceiver >/dev/null 2>&1
-open_app; sleep 2
+open_app; tap_text id:navRules; sleep 2.5
+tap_text id:navToday; sleep 1.5
 rec_stop
 
 # Seed a week of history for the Today / Week screens (not filmed).
@@ -108,9 +109,9 @@ adb shell cmd notification allow_listener $PKG/$PKG.GuardListener; sleep 3
 rec_start 05_today_week
 open_app; sleep 3
 scroll_down; sleep 2; scroll_up; sleep 1
-tap_text "Week"; sleep 4
+tap_text id:navWeek; sleep 4
 scroll_down; sleep 2; scroll_up
-tap_text "Today"; sleep 2
+tap_text id:navToday; sleep 2
 rec_stop
 
 # ---------- 06 YouTube in a browser → blocked ----------
@@ -122,7 +123,7 @@ rec_stop
 # ---------- 07 pay to unlock ----------
 rec_start 07_unlock
 sleep 2
-tap_text "Pay ₹150" contains || tap_text "unlock" contains; sleep 4
+tap_text id:btnPayUnlock; sleep 5
 open_app; sleep 3
 scroll_down; sleep 2; scroll_up
 rec_stop
@@ -131,7 +132,7 @@ rec_stop
 adb shell am start -n com.tubetax.fakeupi/.ModeActivity --es mode refuse >/dev/null; sleep 1
 rec_start 08_pay_by_qr
 open_app; sleep 1
-tap_text "Pay now"; sleep 3
+tap_text id:btnPayOwed; sleep 3
 tap_text "Pay by QR"; sleep 3
 tap_text "Save QR"; sleep 3
 # The UPI app's "payment successful" notification arrives → TubeTax confirms it.
@@ -147,9 +148,9 @@ adb shell am start -n com.tubetax.fakeupi/.ModeActivity --es mode succeed >/dev/
 rec_start 09_uninstall
 adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null; sleep 4
 back; open_app
-tap_text "Rules"; sleep 1
-for i in 1 2 3 4 5; do scroll_down; done
-tap_text "Uninstall TubeTax…" contains; sleep 4
+tap_text id:navRules; sleep 1
+for i in 1 2 3 4 5 6; do scroll_down; done
+tap_text id:btnUninstall; sleep 4
 tap_text "Never mind" contains; sleep 2
 rec_stop
 
