@@ -16,8 +16,8 @@ enable_guard() {
 prefs() { adb exec-out run-as $PKG cat shared_prefs/tubetax.xml; }
 
 adb logcat -c
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb install -r app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
+adb install -r app/build/outputs/apk/androidTest/sideload/debug/app-sideload-debug-androidTest.apk
 adb install -r fakeupi/build/outputs/apk/debug/fakeupi-debug.apk
 adb install -r fakebrowser/build/outputs/apk/debug/fakebrowser-debug.apk
 adb shell pm grant com.tubetax.fakeupi android.permission.POST_NOTIFICATIONS

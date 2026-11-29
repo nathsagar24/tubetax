@@ -40,12 +40,12 @@ adb install -r fakeupi/build/outputs/apk/debug/fakeupi-debug.apk >/dev/null
 adb install -r fakebrowser/build/outputs/apk/debug/fakebrowser-debug.apk >/dev/null
 adb shell pm grant com.tubetax.fakeupi android.permission.POST_NOTIFICATIONS
 adb shell pm grant com.tubetax.fakebrowser android.permission.POST_NOTIFICATIONS
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >/dev/null
+adb install -r app/build/outputs/apk/androidTest/sideload/debug/app-sideload-debug-androidTest.apk >/dev/null
 adb shell input keyevent KEYCODE_HOME
 
 # ---------- 01 install + first launch ----------
 rec_start 01_install
-adb install -r app/build/outputs/apk/release/app-release.apk
+adb install -r app/build/outputs/apk/sideload/release/app-sideload-release.apk
 sleep 1
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 scroll_down; sleep 1; scroll_up; sleep 1

@@ -108,6 +108,15 @@ class MainActivity : AppCompatActivity() {
         legend(R.id.lgUnlock, Colors.AMBER)
         legend(R.id.lgPenalty, Colors.RED)
         tab = if (Prefs(this).configured) Tab.TODAY else Tab.RULES
+        if (!BuildConfig.LOCK_IN) {
+            // Play version: no uninstall lock, so no fee to set and nothing charged for switching things off.
+            (etUninstallFee.parent.parent as View).visibility = View.GONE
+            findViewById<TextView>(R.id.tvRulesNote).text =
+                "Unused minutes roll over (up to the cap). A day only costs money if you go past the limit AND your " +
+                    "saved minutes can't cover it. After first setup, every change here (including the payee) applies " +
+                    "from tomorrow, so you can't dodge a penalty in the moment."
+            findViewById<Button>(R.id.btnUninstall).text = "Uninstall TubeTax"
+        }
     }
 
     override fun onResume() {
@@ -119,7 +128,7 @@ class MainActivity : AppCompatActivity() {
         val limit = etLimit.text?.toString()?.toIntOrNull()
         val penalty = etPenalty.text?.toString()?.toIntOrNull()
         val maxBank = etMaxBank.text?.toString()?.toIntOrNull()
-        val uninstallFee = etUninstallFee.text?.toString()?.toIntOrNull()
+        val uninstallFee = if (BuildConfig.LOCK_IN) etUninstallFee.text?.toString()?.toIntOrNull() else 0
         val vpa = etVpa.text?.toString()?.trim().orEmpty()
         val name = etName.text?.toString()?.trim().orEmpty()
 
@@ -182,13 +191,14 @@ class MainActivity : AppCompatActivity() {
 
     /** Fills the setup card; returns how many steps are still to do. */
     private fun renderSetup(): Int {
-        val steps = listOf(
+        val steps = listOfNotNull(
             Triple(R.id.btnUsage, "Usage access", Usage.hasAccess(this)),
             Triple(R.id.btnAccess, "Notification access", GuardListener.isEnabled(this)),
             Triple(R.id.btnOverlay, "Display over other apps", Settings.canDrawOverlays(this)),
             Triple(R.id.btnNotif, "Notifications", NotificationManagerCompat.from(this).areNotificationsEnabled()),
-            Triple(R.id.btnAdmin, "Uninstall protection", AdminReceiver.isActive(this)),
+            if (BuildConfig.LOCK_IN) Triple(R.id.btnAdmin, "Uninstall protection", AdminReceiver.isActive(this)) else null,
         )
+        if (!BuildConfig.LOCK_IN) findViewById<Button>(R.id.btnAdmin).visibility = View.GONE
         findViewById<TextView>(R.id.tvPerms).text = steps.joinToString("\n") { (_, name, ok) -> (if (ok) "✓  " else "✗  ") + name }
         steps.forEach { (id, _, ok) -> findViewById<Button>(id).visibility = if (ok) View.GONE else View.VISIBLE }
         return steps.count { !it.third }

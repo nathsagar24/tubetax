@@ -34,6 +34,13 @@ class UninstallActivity : AppCompatActivity() {
         super.onResume()
         val p = Prefs(this)
 
+        // Play version: uninstalling is always free and immediate.
+        if (!BuildConfig.LOCK_IN) {
+            startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")))
+            finish()
+            return
+        }
+
         // Already paid: the 10-minute window is open, go straight to the uninstaller.
         if (System.currentTimeMillis() < p.uninstallAllowedUntil) {
             AdminReceiver.remove(this)

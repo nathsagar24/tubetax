@@ -22,6 +22,7 @@ object Protection {
     const val GRACE_MS = 30_000L
 
     fun check(ctx: Context, now: Long = System.currentTimeMillis()) {
+        if (!BuildConfig.LOCK_IN) return   // Play version: switching things off is free.
         val p = Prefs(ctx)
         if (!p.configured) return
         if (System.currentTimeMillis() < p.uninstallAllowedUntil) return

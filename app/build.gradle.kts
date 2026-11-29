@@ -11,9 +11,29 @@ android {
         applicationId = "com.tubetax.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // CI run number, so every build (and every Play upload) has a higher version.
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = run
+        versionName = "1.0.$run"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures { buildConfig = true }
+
+    // Two versions from one codebase:
+    //  sideload: the full app, including the uninstall lock (device admin, uninstall fee,
+    //            charges for switching protections off).
+    //  play:     for Google Play, which doesn't allow apps to block or charge for uninstalling.
+    flavorDimensions += "store"
+    productFlavors {
+        create("sideload") {
+            dimension = "store"
+            buildConfigField("boolean", "LOCK_IN", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "LOCK_IN", "false")
+        }
     }
 
     signingConfigs {

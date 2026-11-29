@@ -279,7 +279,7 @@
                 <Button android:id="@+id/btnSave" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Save" />
 
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <TextView android:id="@+id/tvRulesNote" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="12dp" android:textSize="12sp"
                     android:text="Unused minutes roll over (up to the cap). A day only costs money if you go past the limit AND your saved minutes can't cover it. After first setup, every change here (including the payee) applies from tomorrow, so you can't dodge a penalty in the moment. Switching off any of the setup permissions costs the uninstall fee." />
 

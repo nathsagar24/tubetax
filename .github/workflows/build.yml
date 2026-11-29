@@ -28,7 +28,7 @@ jobs:
         env:
           TUBETAX_KEYSTORE_PASSWORD: ${{ secrets.TUBETAX_KEYSTORE_PASSWORD }}
         run: |
-          T="lintDebug assembleDebug assembleDebugAndroidTest assembleRelease :fakeyoutube:assembleDebug :fakeupi:assembleDebug :fakebrowser:assembleDebug"
+          T="lintSideloadDebug assembleSideloadDebug assembleSideloadDebugAndroidTest assembleSideloadRelease assemblePlayRelease bundlePlayRelease :fakeyoutube:assembleDebug :fakeupi:assembleDebug :fakebrowser:assembleDebug"
           # Retry once if a dependency download hiccups.
           ./gradlew --no-daemon $T || (sleep 20 && ./gradlew --no-daemon $T)
 
@@ -36,7 +36,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TubeTax-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: |
+            app/build/outputs/apk/sideload/release/app-sideload-release.apk
+            app/build/outputs/apk/play/release/app-play-release.apk
+            app/build/outputs/bundle/playRelease/app-play-release.aab
+          if-no-files-found: error
 
       - name: Upload unit test + lint reports
         if: always()
@@ -74,9 +78,12 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/out && cp -r e2e-out /tmp/out/ 2>/dev/null || true
-          cp app/build/outputs/apk/release/app-release.apk /tmp/out/TubeTax.apk 2>/dev/null || true
+          cp app/build/outputs/apk/sideload/release/app-sideload-release.apk /tmp/out/TubeTax.apk 2>/dev/null || true
+          cp app/build/outputs/apk/play/release/app-play-release.apk /tmp/out/TubeTax-play.apk 2>/dev/null || true
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab /tmp/out/TubeTax-play.aab 2>/dev/null || true
+          (cd app/build/outputs && ls -la apk/*/release bundle/playRelease) > /tmp/out/OUTPUTS.txt 2>&1 || true
           cp -r app/build/test-results /tmp/out/unit-tests 2>/dev/null || true
-          cp app/build/reports/lint-results-debug.txt /tmp/out/ 2>/dev/null || true
+          cp app/build/reports/lint-results-sideloadDebug.txt /tmp/out/ 2>/dev/null || true
           echo "run=${{ github.run_id }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/out/RUN.txt
           cd /tmp/out && git init -q -b ci-output && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "CI output for ${{ github.sha }}"
@@ -88,5 +95,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v1.0.${{ github.run_number }}"
-          cp app/build/outputs/apk/release/app-release.apk TubeTax.apk
+          cp app/build/outputs/apk/sideload/release/app-sideload-release.apk TubeTax.apk
           gh release create "$TAG" TubeTax.apk docs/TubeTax-demo.mp4 --title "TubeTax $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
