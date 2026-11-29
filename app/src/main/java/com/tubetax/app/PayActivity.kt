@@ -1,5 +1,6 @@
 package com.tubetax.app
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -54,17 +55,25 @@ class PayActivity : AppCompatActivity() {
             Toast.makeText(this, "Set the payee's UPI ID in TubeTax first", Toast.LENGTH_LONG).show()
             startActivity(Intent(this, MainActivity::class.java)); finish(); return
         }
-        if (!Upi.hasUpiApp(this)) {
-            Toast.makeText(this, "No UPI app found on this phone", Toast.LENGTH_LONG).show()
-            finish(); return
-        }
         val date = LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("d MMM"))
         val note = when (kind) {
             KIND_UNLOCK -> "TubeTax unlock $date"
             KIND_UNINSTALL -> "TubeTax uninstall fee"
             else -> "TubeTax YouTube penalty $date"
         }
-        upiLauncher.launch(Upi.payIntent(p.payeeVpa, p.payeeName, amount, note))
+        val base = Upi.payIntent(p.payeeVpa, p.payeeName, amount, note)
+        // Don't trust "is there a UPI app?" checks (some phones say no even with GPay installed):
+        // just try to open it, falling back to each installed UPI app we know by name.
+        for (intent in Upi.candidates(this, base)) {
+            try {
+                upiLauncher.launch(intent)
+                return
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
+        }
+        Toast.makeText(this, "Couldn't open a UPI app. Install BHIM, GPay, PhonePe or Paytm.", Toast.LENGTH_LONG).show()
+        finish()
     }
 
     private fun askWhatHappened() {

@@ -6,6 +6,28 @@ import android.content.pm.PackageManager
 import android.net.Uri
 
 object Upi {
+
+    /** Well-known UPI apps, tried one by one if the generic upi:// link doesn't open anything. */
+    val KNOWN_APPS = listOf(
+        "com.google.android.apps.nbu.paisa.user", // Google Pay
+        "com.phonepe.app",                        // PhonePe
+        "net.one97.paytm",                        // Paytm
+        "in.org.npci.upiapp",                     // BHIM
+        "in.amazon.mShop.android.shopping",       // Amazon Pay
+        "com.dreamplug.androidapp",               // CRED
+        "com.naviapp",                            // Navi
+        "money.super.payments",                   // super.money
+        "com.mobikwik_new",                       // MobiKwik
+        "com.freecharge.android",                 // Freecharge
+        "com.whatsapp",                           // WhatsApp Pay
+        "com.sbi.upi",                            // SBI Pay
+        "com.csam.icici.bank.imobile",            // iMobile
+        "com.snapwork.hdfc",                      // HDFC
+        "com.axis.mobile",                        // Axis
+        "com.myairtelapp",                        // Airtel Thanks
+        "com.fampay.in",                          // FamPay
+    )
+
     /** Standard UPI deep link. The UPI app opens pre-filled; you confirm with your UPI PIN. */
     fun payIntent(vpa: String, name: String, amountRs: Int, note: String): Intent {
         val uri = Uri.Builder()
@@ -19,10 +41,18 @@ object Upi {
         return Intent(Intent.ACTION_VIEW, uri)
     }
 
-    fun hasUpiApp(ctx: Context): Boolean =
-        ctx.packageManager.queryIntentActivities(
-            Intent(Intent.ACTION_VIEW, Uri.parse("upi://pay")), PackageManager.MATCH_DEFAULT_ONLY
-        ).isNotEmpty()
+    /**
+     * Intents to try, best first: the plain link (Android shows its app picker),
+     * then the same link aimed at each installed UPI app we know.
+     * Some phones report "nothing handles upi://" for the plain link even with GPay installed.
+     */
+    fun candidates(ctx: Context, base: Intent): List<Intent> {
+        val pm = ctx.packageManager
+        val installed = KNOWN_APPS.filter {
+            try { pm.getPackageInfo(it, 0); true } catch (_: PackageManager.NameNotFoundException) { false }
+        }
+        return listOf(base) + installed.map { Intent(base).setPackage(it) }
+    }
 
     data class Result(val success: Boolean, val txnId: String?, val raw: String?)
 

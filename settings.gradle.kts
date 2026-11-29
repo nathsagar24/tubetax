@@ -8,3 +8,4 @@ dependencyResolutionManagement {
 rootProject.name = "TubeTax"
 include(":app")
 include(":fakeyoutube")
+include(":fakeupi")

@@ -27,7 +27,7 @@ jobs:
         env:
           TUBETAX_KEYSTORE_PASSWORD: ${{ secrets.TUBETAX_KEYSTORE_PASSWORD }}
         run: |
-          T="lintDebug assembleDebug assembleDebugAndroidTest assembleRelease :fakeyoutube:assembleDebug"
+          T="lintDebug assembleDebug assembleDebugAndroidTest assembleRelease :fakeyoutube:assembleDebug :fakeupi:assembleDebug"
           # Retry once if a dependency download hiccups.
           ./gradlew --no-daemon $T || (sleep 20 && ./gradlew --no-daemon $T)
 

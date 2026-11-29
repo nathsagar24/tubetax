@@ -103,16 +103,19 @@ class ScreensTest {
     }
 
     @Test
-    fun c_penaltyShowsAndPayDoesNotCrashWithoutUpiApp() {
+    fun c_payingAPenaltyThroughUpiMarksItPaid() {
         val p = Prefs(ctx)
         p.penalties = listOf(Penalty(Usage.today() - 1, 150, "due"))
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(withId(R.id.penaltyList)).perform(scrollTo())
             shot("04_penalty_due")
-            onView(withText("Pay")).perform(scrollTo(), click()) // emulator has no UPI app → toast, no crash
-            Thread.sleep(1500)
+            onView(withText("Pay")).perform(scrollTo(), click()) // → fake UPI app → SUCCESS
+            Thread.sleep(4000)
         }
-        assertEquals(150, Prefs(ctx).totalDueRs)
+        val pen = Prefs(ctx).penalties.single()
+        assertEquals("paid", pen.status)
+        assertTrue(pen.txnId.orEmpty(), pen.txnId.orEmpty().startsWith("FAKE"))
+        assertEquals(0, Prefs(ctx).totalDueRs)
     }
 
     @Test
@@ -127,6 +130,11 @@ class ScreensTest {
                     val btn = a.findViewById<Button>(R.id.btnPayUnlock).text.toString()
                     assertTrue(btn, btn.contains("₹150") && btn.contains("Friend"))
                 }
+                // Pay to unlock → fake UPI app → SUCCESS → today unlocked.
+                onView(withId(R.id.btnPayUnlock)).perform(click())
+                Thread.sleep(4000)
+                assertTrue(Ledger.today(ctx).unlocked)
+                assertTrue(Prefs(ctx).penalties.any { it.status == "unlock" && it.amount == 150 })
             }
         } finally {
             p.limitMin = 45
@@ -139,7 +147,7 @@ class ScreensTest {
             shot("06_uninstall_screen")
             sc.onActivity { a ->
                 val title = a.findViewById<TextView>(R.id.tvBlockTitle).text.toString()
-                assertTrue(title, title.contains("₹850")) // 700 fee + 150 unpaid
+                assertTrue(title, title.contains("₹700")) // fee only: the penalty was paid in test c
             }
         }
     }

@@ -17,6 +17,7 @@ enable_guard() {
 adb logcat -c
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb install -r fakeupi/build/outputs/apk/debug/fakeupi-debug.apk
 
 # Grant what the setup screen would ask for.
 adb shell appops set $PKG GET_USAGE_STATS allow
@@ -118,7 +119,7 @@ for f in $(adb exec-out run-as $PKG ls files/shots 2>/dev/null); do
   adb exec-out run-as $PKG cat "files/shots/$f" > "$OUT/$f"
 done
 adb logcat -d > "$OUT/logcat.txt"
-grep " TubeTax" "$OUT/logcat.txt" | tail -60
+grep -E " TubeTax| FakeUPI" "$OUT/logcat.txt" | tail -60
 grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -B2 -A10 "Process: $PKG" > "$OUT/crashes.txt" || true
 check "no TubeTax crashes in logcat" '[ ! -s "$OUT/crashes.txt" ]'
 cat "$OUT/crashes.txt"
