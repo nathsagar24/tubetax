@@ -14,7 +14,8 @@ public class PayActivity extends Activity {
         Uri u = getIntent().getData();
         Log.i("FakeUPI", "pay request: " + u);
         String txn = "FAKE" + System.currentTimeMillis();
-        if (u != null && "999.00".equals(u.getQueryParameter("am"))) {
+        boolean refuse = "refuse".equals(getSharedPreferences("fake", MODE_PRIVATE).getString("mode", "succeed"));
+        if (refuse || (u != null && "999.00".equals(u.getQueryParameter("am")))) {
             // Behave like Google Pay refusing the payment.
             setResult(RESULT_OK, new Intent().putExtra("response",
                     "txnId=&responseCode=U30&Status=FAILURE&txnRef=" + txn));
