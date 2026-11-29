@@ -54,6 +54,7 @@ class GuardListener : NotificationListenerService() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var foreground: String? = null
+    private val resumed = HashMap<String, MutableSet<String>>()
     private var lastEventQuery = 0L
     private var lastTick = 0L
     private var lastBlockAt = 0L
@@ -68,6 +69,7 @@ class GuardListener : NotificationListenerService() {
     override fun onListenerConnected() {
         Log.i(TAG, "guard connected")
         foreground = null
+        resumed.clear()
         lastEventQuery = System.currentTimeMillis() - 3 * 60 * 60_000L
         lastTick = 0
         handler.removeCallbacks(tick)
@@ -118,14 +120,26 @@ class GuardListener : NotificationListenerService() {
         val events = getSystemService(UsageStatsManager::class.java).queryEvents(lastEventQuery - 30_000, now)
         lastEventQuery = now
         val e = UsageEvents.Event()
+        val before = foreground
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
+            val pkg = e.packageName ?: continue
+            val cls = e.className ?: ""
             when (e.eventType) {
-                1 -> foreground = e.packageName                                   // ACTIVITY_RESUMED
-                2, 23 -> if (e.packageName == foreground) foreground = null       // PAUSED / STOPPED
-                16 -> foreground = null                                           // SCREEN_NON_INTERACTIVE
+                1 -> {                                                            // ACTIVITY_RESUMED
+                    resumed.getOrPut(pkg) { mutableSetOf() }.add(cls)
+                    foreground = pkg
+                }
+                2, 23 -> {                                                        // PAUSED / STOPPED
+                    // Track each screen: an app's launcher screen can report "stopped" after
+                    // the app's main screen has already opened.
+                    resumed[pkg]?.remove(cls)
+                    if (pkg == foreground && resumed[pkg].isNullOrEmpty()) foreground = null
+                }
+                16 -> { resumed.clear(); foreground = null }                      // SCREEN_NON_INTERACTIVE
             }
         }
+        if (foreground != before) Log.i(TAG, "in front: $foreground")
     }
 
     private fun mediaControllers(): List<MediaController> = try {
