@@ -6,6 +6,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -63,3 +65,24 @@ jobs:
         with:
           name: e2e
           path: e2e-out/
+
+      - name: Publish results to ci-output branch
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp -r e2e-out /tmp/out/ 2>/dev/null || true
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/TubeTax.apk 2>/dev/null || true
+          cp -r app/build/test-results /tmp/out/unit-tests 2>/dev/null || true
+          cp app/build/reports/lint-results-debug.txt /tmp/out/ 2>/dev/null || true
+          echo "run=${{ github.run_id }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/out/RUN.txt
+          cd /tmp/out && git init -q -b ci-output && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "CI output for ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-output
+
+      - name: Publish APK as a GitHub Release
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          cp app/build/outputs/apk/release/app-release.apk TubeTax.apk
+          gh release create "$TAG" TubeTax.apk --title "TubeTax $TAG" --notes "Built and tested on an Android 14 emulator by CI run ${{ github.run_id }}." --latest
