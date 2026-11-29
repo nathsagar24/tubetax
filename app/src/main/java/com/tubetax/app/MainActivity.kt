@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
         etMaxBank.setText(r.maxBankMin.toString())
         etUninstallFee.setText(r.uninstallFeeRs.toString())
         swStrict.isChecked = r.strict
+        findViewById<MaterialSwitch>(R.id.swMerchant).isChecked = Prefs(this).payeeIsMerchant
         etVpa.setText(r.vpa)
         etName.setText(r.name)
 
@@ -131,6 +132,7 @@ class MainActivity : AppCompatActivity() {
 
         val wasConfigured = Prefs(this).configured
         Ledger.saveRules(this, Ledger.Rules(limit, penalty, maxBank, swStrict.isChecked, uninstallFee, vpa, name))
+        Prefs(this).payeeIsMerchant = findViewById<MaterialSwitch>(R.id.swMerchant).isChecked
         toast(if (!wasConfigured) "Saved — rules are active now" else "Saved")
         if (!wasConfigured) show(Tab.TODAY) else refresh()
     }

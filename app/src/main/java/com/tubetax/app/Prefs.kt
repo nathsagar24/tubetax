@@ -166,6 +166,11 @@ class Prefs(ctx: Context) {
             sp.edit().putString("history", arr.toString()).apply()
         }
 
+    /** The payee's UPI ID is a business (merchant) one: UPI apps accept app-started payments to these. */
+    var payeeIsMerchant: Boolean
+        get() = sp.getBoolean("payeeMerchant", false)
+        set(v) = sp.edit().putBoolean("payeeMerchant", v).apply()
+
     var lastUpiPackage: String?
         get() = sp.getString("lastUpiPkg", null)
         set(v) = sp.edit().putString("lastUpiPkg", v).apply()

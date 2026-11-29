@@ -29,16 +29,36 @@ object Upi {
     )
 
     /** Standard UPI deep link. The UPI app opens pre-filled; you confirm with your UPI PIN. */
-    fun payIntent(vpa: String, name: String, amountRs: Int, note: String): Intent {
-        val uri = Uri.Builder()
+    fun payIntent(vpa: String, name: String, amountRs: Int, note: String, merchant: Boolean = false): Intent {
+        val b = Uri.Builder()
             .scheme("upi").authority("pay")
             .appendQueryParameter("pa", vpa.trim())
             .appendQueryParameter("pn", name.ifBlank { "Friend" })
             .appendQueryParameter("am", "%d.00".format(amountRs))
             .appendQueryParameter("cu", "INR")
             .appendQueryParameter("tn", note.take(50))
-            .build()
-        return Intent(Intent.ACTION_VIEW, uri)
+        // Merchant (business) UPI IDs expect a unique transaction reference; personal ones can reject it.
+        if (merchant) b.appendQueryParameter("tr", "TT" + System.currentTimeMillis())
+        return Intent(Intent.ACTION_VIEW, b.build())
+    }
+
+    /** Each app's own payment link; tried before the generic upi:// link aimed at that app. */
+    val APP_SCHEMES = mapOf(
+        "com.google.android.apps.nbu.paisa.user" to "tez://upi/pay",
+        "com.phonepe.app" to "phonepe://pay",
+        "net.one97.paytm" to "paytmmp://pay",
+        "in.org.npci.upiapp" to "bhim://upi/pay",
+        "com.dreamplug.androidapp" to "credpay://upi/pay",
+        "com.naviapp" to "navi://pay",
+        "in.amazon.mShop.android.shopping" to "amazonpay://upi/pay",
+    )
+
+    /** Intents to try for one app (or Android's own pick when pkg is null), best first. */
+    fun intentsFor(base: Intent, pkg: String?): List<Intent> {
+        if (pkg == null) return listOf(base)
+        val query = base.data?.encodedQuery.orEmpty()
+        val own = APP_SCHEMES[pkg]?.let { Intent(Intent.ACTION_VIEW, Uri.parse("$it?$query")).setPackage(pkg) }
+        return listOfNotNull(own, Intent(base).setPackage(pkg))
     }
 
     data class App(val pkg: String, val label: String)

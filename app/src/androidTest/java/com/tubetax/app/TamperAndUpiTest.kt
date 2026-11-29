@@ -112,6 +112,39 @@ class TamperAndUpiTest {
     }
 
     @Test
+    fun merchantIdsGetATransactionRefAndAppsGetTheirOwnLinks() {
+        val personal = Upi.payIntent("friend@okicici", "Friend", 150, "x").data!!
+        assertNull(personal.getQueryParameter("tr"))
+        val merchant = Upi.payIntent("q1234@ybl", "Shop", 150, "x", merchant = true).data!!
+        assertTrue(merchant.getQueryParameter("tr")!!.startsWith("TT"))
+
+        val base = Upi.payIntent("friend@okicici", "Friend", 150, "TubeTax unlock")
+        val gpay = Upi.intentsFor(base, "com.google.android.apps.nbu.paisa.user")
+        assertEquals(2, gpay.size)
+        assertEquals("tez", gpay[0].data!!.scheme)
+        assertEquals("friend@okicici", gpay[0].data!!.getQueryParameter("pa"))
+        assertEquals("150.00", gpay[0].data!!.getQueryParameter("am"))
+        assertEquals("com.google.android.apps.nbu.paisa.user", gpay[0].`package`)
+        assertEquals("upi", gpay[1].data!!.scheme)
+        assertEquals("phonepe", Upi.intentsFor(base, "com.phonepe.app")[0].data!!.scheme)
+        assertEquals(1, Upi.intentsFor(base, "com.example.unknownupi").size)
+        assertEquals(listOf(base), Upi.intentsFor(base, null))
+    }
+
+    @Test
+    fun upiQrDecodesToThePaymentLink() {
+        val link = Upi.payIntent("friend@okicici", "Friend", 999, "TubeTax penalty").data.toString()
+        val bmp = Qr.bitmap(link, 600)
+        val px = IntArray(bmp.width * bmp.height)
+        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+        val src = com.google.zxing.RGBLuminanceSource(bmp.width, bmp.height, px)
+        val decoded = com.google.zxing.qrcode.QRCodeReader()
+            .decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(src))).text
+        assertEquals(link, decoded)
+        assertTrue(decoded.startsWith("upi://pay?pa=friend%40okicici"))
+    }
+
+    @Test
     fun formatsDurations() {
         assertEquals("0m", Fmt.dur(-5))
         assertEquals("45m", Fmt.dur(45 * 60_000L))

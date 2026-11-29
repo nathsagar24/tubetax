@@ -121,6 +121,14 @@ class ScreensTest {
             .putExtra("text", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
     }
 
+    private fun savedQrCount(): Int {
+        val c = ctx.contentResolver.query(
+            android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(android.provider.MediaStore.Images.Media._ID),
+            "${android.provider.MediaStore.Images.Media.DISPLAY_NAME} LIKE ?", arrayOf("TubeTax-pay-999-%"), null)
+        return c?.use { it.count } ?: 0
+    }
+
     private val receipt999 = "Payment successful\n₹999\nPaid to Friend\nfriend@okicici\nUPI transaction ID\n432198765432"
 
     @Test
@@ -141,11 +149,14 @@ class ScreensTest {
             Thread.sleep(3000)
             onView(withText("Payment didn't go through")).inRoot(isDialog()).check(matches(isDisplayed()))
             shot("04b_payment_failed")
-            onView(withText("Pay manually")).inRoot(isDialog()).perform(click())
+            onView(withText("Pay by QR")).inRoot(isDialog()).perform(click())
             Thread.sleep(800)
-            shot("04c_pay_manually")
-            onView(withText("Cancel")).inRoot(isDialog()).check(matches(isDisplayed()))
-            onView(withText("Copy UPI ID")).inRoot(isDialog()).check(matches(isDisplayed()))
+            shot("04c_pay_by_qr")
+            onView(withText("Copy UPI ID")).inRoot(isDialog()).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(withText("Cancel")).inRoot(isDialog()).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(withText("Save QR")).inRoot(isDialog()).perform(scrollTo(), click())
+            Thread.sleep(800)
+            assertTrue("QR saved to Photos", savedQrCount() > 0)
             assertEquals(999, Payments.pending(ctx)?.amount)
 
             // A payment notification for the wrong amount doesn't count.

@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -88,7 +90,7 @@ class PayActivity : AppCompatActivity() {
 
     private fun baseIntent(): Intent {
         val p = Prefs(this)
-        return Upi.payIntent(p.payeeVpa, p.payeeName, amount, note())
+        return Upi.payIntent(p.payeeVpa, p.payeeName, amount, note(), p.payeeIsMerchant)
     }
 
     /** Installed UPI apps not yet failed this time, last-successful first. */
@@ -104,7 +106,7 @@ class PayActivity : AppCompatActivity() {
             else -> MaterialAlertDialogBuilder(this)
                 .setTitle("Pay ₹$amount with…")
                 .setItems(apps.map { it.label }.toTypedArray()) { _, i -> launch(apps[i].pkg) }
-                .setNeutralButton("Pay manually") { _, _ -> showManual() }
+                .setNeutralButton("QR or UPI ID") { _, _ -> showManual() }
                 .setNegativeButton("Cancel") { _, _ -> finish() }
                 .setOnCancelListener { finish() }
                 .show()
@@ -113,16 +115,16 @@ class PayActivity : AppCompatActivity() {
 
     private fun launch(pkg: String?) {
         triedPackage = pkg
-        val intent = baseIntent().apply { if (pkg != null) setPackage(pkg) }
-        try {
-            upiLauncher.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            pkg?.let { failedPackages += it }
-            if (pkg == null) showManual() else chooseAppAndPay()
-        } catch (_: SecurityException) {
-            pkg?.let { failedPackages += it }
-            if (pkg == null) showManual() else chooseAppAndPay()
+        for (intent in Upi.intentsFor(baseIntent(), pkg)) {
+            try {
+                upiLauncher.launch(intent)
+                return
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
         }
+        pkg?.let { failedPackages += it }
+        if (pkg == null) showManual() else chooseAppAndPay()
     }
 
     private fun showFailed() {
@@ -135,14 +137,14 @@ class PayActivity : AppCompatActivity() {
                 (if (gpay) "Google Pay often refuses payments that another app starts to a personal UPI ID, " +
                     "showing a false \"bank limit\" error. "
                 else "The UPI app didn't report a successful payment of ₹$amount. ") +
-                    (if (others.isNotEmpty()) "Try another UPI app (PhonePe, Paytm and BHIM usually work), or pay manually."
-                    else "You can pay manually from any UPI app; TubeTax confirms it from your bank's SMS.")
+                    (if (others.isNotEmpty()) "Try another UPI app (PhonePe, Paytm and BHIM usually work), or pay by QR: Google Pay accepts that."
+                    else "Pay by QR from any UPI app (Google Pay accepts that); TubeTax confirms it from your bank's SMS.")
             )
             .apply {
                 if (others.isNotEmpty()) setPositiveButton("Try another UPI app") { _, _ -> chooseAppAndPay() }
                 else setPositiveButton("Try again") { _, _ -> failedPackages.clear(); chooseAppAndPay() }
             }
-            .setNeutralButton("Pay manually") { _, _ -> showManual() }
+            .setNeutralButton("Pay by QR") { _, _ -> showManual() }
             .setNegativeButton("Cancel") { _, _ -> finish() }
             .setOnCancelListener { finish() }
             .show()
@@ -156,44 +158,68 @@ class PayActivity : AppCompatActivity() {
         val p = Prefs(this)
         Payments.startPending(this, kind, day, amount, reason)
         waitingManual = true
-        val copy = com.google.android.material.button.MaterialButton(
-            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
-        ).apply {
-            text = "Copy UPI ID"
-            setOnClickListener {
-                getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("UPI ID", p.payeeVpa))
-                Toast.makeText(this@PayActivity, "UPI ID copied: ${p.payeeVpa}", Toast.LENGTH_SHORT).show()
-            }
-        }
-        val cancel = com.google.android.material.button.MaterialButton(
-            this, null, com.google.android.material.R.attr.borderlessButtonStyle
-        ).apply {
-            text = "Cancel"
-            setOnClickListener { manualDialog?.cancel() }
-        }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(50, 0, 50, 10)
-            addView(cancel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
-        }
+        val d = resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val qr = Qr.bitmap(baseIntent().data.toString())
+
+        fun button(label: String, outlined: Boolean, onClick: () -> Unit) =
+            com.google.android.material.button.MaterialButton(
+                this, null,
+                if (outlined) com.google.android.material.R.attr.materialButtonOutlinedStyle
+                else com.google.android.material.R.attr.borderlessButtonStyle
+            ).apply { text = label; setOnClickListener { onClick() } }
+
         val guardOn = GuardListener.isEnabled(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(4), dp(24), dp(8))
+            addView(TextView(this@PayActivity).apply {
+                text = "To ${p.payeeName.ifBlank { "your payee" }} · ${p.payeeVpa}"
+                textSize = 14f
+            })
+            addView(ImageView(this@PayActivity).apply {
+                setImageBitmap(qr)
+                contentDescription = "UPI QR code for ₹$amount to ${p.payeeVpa}"
+            }, LinearLayout.LayoutParams(dp(200), dp(200)).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL; topMargin = dp(8)
+            })
+            addView(TextView(this@PayActivity).apply {
+                text = "Google Pay: tap Save QR, then in GPay tap Scan → gallery icon → pick the TubeTax QR.\n" +
+                    "Any UPI app: copy the UPI ID and pay ₹$amount to it.\n" +
+                    "TubeTax confirms when your bank's SMS arrives." +
+                    (if (guardOn) "" else "\n\n⚠️ Notification access is off, so TubeTax can't confirm payments.")
+                textSize = 13f
+                setPadding(0, dp(8), 0, 0)
+            })
+            addView(LinearLayout(this@PayActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(10), 0, 0)
+                addView(button("Save QR", true) {
+                    val uri = Qr.saveToPhotos(this@PayActivity, qr, "TubeTax-pay-${amount}-${System.currentTimeMillis()}")
+                    lastSavedQr = uri
+                    Toast.makeText(this@PayActivity,
+                        if (uri != null) "QR saved to Photos (Pictures/TubeTax)" else "Couldn't save: take a screenshot of the QR instead",
+                        Toast.LENGTH_LONG).show()
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+                addView(button("Copy UPI ID", true) {
+                    getSystemService(ClipboardManager::class.java)
+                        .setPrimaryClip(ClipData.newPlainText("UPI ID", p.payeeVpa))
+                    Toast.makeText(this@PayActivity, "UPI ID copied: ${p.payeeVpa}", Toast.LENGTH_SHORT).show()
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            })
+            addView(button("Cancel", false) { manualDialog?.cancel() },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
         manualDialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Pay ₹$amount manually")
-            .setMessage(
-                "To: ${p.payeeName.ifBlank { "your payee" }} (${p.payeeVpa})\n\n" +
-                    "1. Copy the UPI ID.\n" +
-                    "2. In any UPI app (Google Pay works this way), pay ₹$amount to that UPI ID.\n" +
-                    "3. TubeTax confirms by itself when your bank's SMS (or the UPI app's notification) arrives.\n\n" +
-                    "Keep this screen open or come back to it." +
-                    (if (guardOn) "" else "\n\n⚠️ TubeTax's notification access is off, so payments can't be confirmed. Turn it on first.")
-            )
-            .setView(box)
+            .setTitle("Pay ₹$amount by QR or UPI ID")
+            .setView(android.widget.ScrollView(this).apply { addView(content) })
             .setOnCancelListener { Payments.clearPending(this); finish() }
             .create()
         manualDialog?.show()
     }
+
+    /** For tests: where the last QR was saved. */
+    var lastSavedQr: android.net.Uri? = null
 
     private var waitingManual = false
     private var manualDialog: AlertDialog? = null
