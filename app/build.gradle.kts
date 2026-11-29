@@ -69,6 +69,7 @@ dependencies {
 val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
 dependencies {
     robolectricRuntime("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
 }
 val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
 val syncRobolectricJars = tasks.register<Sync>("syncRobolectricJars") {
