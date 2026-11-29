@@ -1,0 +1,109 @@
+/home/runner/work/tubetax/tubetax/app/src/main/AndroidManifest.xml:43: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+        android:allowBackup="false"
+                             ~~~~~
+
+   Explanation for issues of type "DataExtractionRules":
+   Before Android 12, the attributes android:allowBackup and
+   android:fullBackupContent were used to configure all forms of backup,
+   including cloud backups, device-to-device transfers and adb backup.
+
+   In Android 12 and higher, these attributes have been deprecated and will
+   only apply to cloud backups. You should instead use the attribute
+   android:dataExtractionRules, specifying an @xml resource that configures
+   which files to back up, for cloud backups and for device-to-device
+   transfers, separately. If your minSdkVersion supports older versions,
+   you'll still want to specify an android:fullBackupContent resource if the
+   default behavior is not right for your app.
+
+   https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   https://goo.gle/DataExtractionRules
+
+/home/runner/work/tubetax/tubetax/app/src/main/java/com/tubetax/app/WeekChartView.kt:67: Warning: Avoid object allocations during draw/layout operations (preallocate and reuse instead) [DrawAllocation]
+            canvas.drawRoundRect(RectF(x, baseY - h, x + barW, baseY), 6 * d, 6 * d, bar)
+                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "DrawAllocation":
+   You should avoid allocating objects during a drawing or layout operation.
+   These are called frequently, so a smooth UI can be interrupted by garbage
+   collection pauses caused by the object allocations.
+
+   The way this is generally handled is to allocate the needed objects up
+   front and to reuse them for each drawing operation.
+
+   Some methods allocate memory on your behalf (such as Bitmap.create), and
+   these should be handled in the same way.
+
+/home/runner/work/tubetax/tubetax/app/src/main/res/layout/activity_main.xml:62: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                 ~~~~~~~~~~~~
+/home/runner/work/tubetax/tubetax/app/src/main/res/layout/activity_main.xml:140: Warning: Set android:baselineAligned="false" on this element for better performance [DisableBaselineAlignment]
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                 ~~~~~~~~~~~~
+
+   Explanation for issues of type "DisableBaselineAlignment":
+   When a LinearLayout is used to distribute the space proportionally between
+   nested layouts, the baseline alignment property should be turned off to
+   make the layout computation faster.
+
+/home/runner/work/tubetax/tubetax/app/src/main/res/layout/activity_block.xml:7: Warning: Possible overdraw: Root element paints background @color/tt_navy with a theme that also paints a background (inferred theme is @style/Theme.TubeTax) [Overdraw]
+    android:background="@color/tt_navy" android:fitsSystemWindows="true">
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/tubetax/tubetax/app/src/main/res/layout/activity_main.xml:4: Warning: Possible overdraw: Root element paints background @color/tt_bg with a theme that also paints a background (inferred theme is @style/Theme.TubeTax) [Overdraw]
+    android:orientation="vertical" android:background="@color/tt_bg"
+                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "Overdraw":
+   If you set a background drawable on a root view, then you should use a
+   custom theme where the theme background is null. Otherwise, the theme
+   background will be painted first, only to have your custom background
+   completely cover it; this is called "overdraw".
+
+   NOTE: This detector relies on figuring out which layouts are associated
+   with which activities based on scanning the Java code, and it's currently
+   doing that using an inexact pattern matching algorithm. Therefore, it can
+   incorrectly conclude which activity the layout is associated with and then
+   wrongly complain that a background-theme is hidden.
+
+   If you want your custom background on multiple pages, then you should
+   consider making a custom theme with your custom background and just using
+   that theme instead of a root element background.
+
+   Of course it's possible that your custom drawable is translucent and you
+   want it to be mixed with the background. However, you will get better
+   performance if you pre-mix the background with your drawable and use that
+   resulting image or color as a custom theme background instead.
+
+/home/runner/work/tubetax/tubetax/app/src/main/res/values/colors.xml:8: Warning: The resource R.color.tt_blue appears to be unused [UnusedResources]
+    <color name="tt_blue">#1D4ED8</color>
+           ~~~~~~~~~~~~~~
+/home/runner/work/tubetax/tubetax/app/src/main/res/values/colors.xml:9: Warning: The resource R.color.tt_slate appears to be unused [UnusedResources]
+    <color name="tt_slate">#64748B</color>
+           ~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests =true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests =true.
+   ,
+
+/home/runner/work/tubetax/tubetax/app/src/main/res/layout/activity_main.xml:219: Warning: activity_main.xml has more than 80 views, bad for performance [TooManyViews]
+                    <TextView style="@style/TT.CardTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                     ~~~~~~~~
+
+   Explanation for issues of type "TooManyViews":
+   Using too many views in a single layout is bad for performance. Consider
+   using compound drawables or other tricks for reducing the number of views
+   in this layout.
+
+   The maximum view count defaults to 80 but can be configured with the
+   environment variable ANDROID_LINT_MAX_VIEW_COUNT.
+
+0 errors, 9 warnings

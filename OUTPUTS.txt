@@ -1,0 +1,21 @@
+apk/play/release:
+total 47344
+drwxr-xr-x 3 runner runner     4096 Nov 29 13:31 .
+drwxr-xr-x 3 runner runner     4096 Nov 29 13:31 ..
+-rw-r--r-- 1 runner runner 48460251 Nov 29 13:31 app-play-release.apk
+drwxr-xr-x 4 runner runner     4096 Nov 29 13:31 baselineProfiles
+-rw-r--r-- 1 runner runner      726 Nov 29 13:31 output-metadata.json
+
+apk/sideload/release:
+total 47344
+drwxr-xr-x 3 runner runner     4096 Nov 29 13:31 .
+drwxr-xr-x 4 runner runner     4096 Nov 29 13:31 ..
+-rw-r--r-- 1 runner runner 48460435 Nov 29 13:31 app-sideload-release.apk
+drwxr-xr-x 4 runner runner     4096 Nov 29 13:31 baselineProfiles
+-rw-r--r-- 1 runner runner      742 Nov 29 13:31 output-metadata.json
+
+bundle/playRelease:
+total 23040
+drwxr-xr-x 2 runner runner     4096 Nov 29 13:31 .
+drwxr-xr-x 3 runner runner     4096 Nov 29 13:31 ..
+-rw-r--r-- 1 runner runner 23582554 Nov 29 13:31 app-play-release.aab
