@@ -23,9 +23,14 @@ adb shell appops set $PKG GET_USAGE_STATS allow
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 enable_guard
 
-echo "=== Instrumented UI tests ==="
-adb shell am instrument -w -r $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/instrument.txt"
-check "instrumented UI tests" 'grep -q "^OK (" "$OUT/instrument.txt"'
+RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
+echo "=== Logic tests (rollover, penalties, rule changes, tamper detection, UPI) ==="
+adb shell am instrument -w -r -e class $PKG.LedgerTest,$PKG.TamperAndUpiTest $RUNNER | tee "$OUT/logic-tests.txt"
+check "logic tests" 'grep -q "^OK (" "$OUT/logic-tests.txt"'
+
+echo "=== UI tests (these leave the app configured for the checks below) ==="
+adb shell am instrument -w -r -e class $PKG.ScreensTest $RUNNER | tee "$OUT/ui-tests.txt"
+check "UI tests" 'grep -q "^OK (" "$OUT/ui-tests.txt"'
 
 enable_guard
 adb shell dpm set-active-admin "$PKG/.AdminReceiver"

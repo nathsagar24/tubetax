@@ -27,8 +27,8 @@ jobs:
         env:
           TUBETAX_KEYSTORE_PASSWORD: ${{ secrets.TUBETAX_KEYSTORE_PASSWORD }}
         run: |
-          T="testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease :fakeyoutube:assembleDebug"
-          # Robolectric downloads an Android runtime on first use; retry once if Maven Central hiccups.
+          T="lintDebug assembleDebug assembleDebugAndroidTest assembleRelease :fakeyoutube:assembleDebug"
+          # Retry once if a dependency download hiccups.
           ./gradlew --no-daemon $T || (sleep 20 && ./gradlew --no-daemon $T)
 
       - name: Upload APK

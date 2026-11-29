@@ -40,7 +40,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    testOptions { unitTests.isIncludeAndroidResources = true }
     lint {
         abortOnError = true
         checkReleaseBuilds = false
@@ -55,29 +54,10 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("androidx.test:core:1.6.1")
-
+    androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:rules:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }
 
-// Let Gradle (with its caching and retries) fetch Robolectric's Android runtime, and run Robolectric offline.
-val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
-dependencies {
-    robolectricRuntime("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
-    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
-}
-val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
-val syncRobolectricJars = tasks.register<Sync>("syncRobolectricJars") {
-    from(robolectricRuntime)
-    into(robolectricJarsDir)
-}
-tasks.withType<Test>().configureEach {
-    dependsOn(syncRobolectricJars)
-    systemProperty("robolectric.offline", "true")
-    systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
-}
