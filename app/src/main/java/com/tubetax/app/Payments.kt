@@ -74,11 +74,13 @@ object PaymentScreen {
     private val TWELVE = Regex("(?<!\\d)\\d{12}(?!\\d)")
 
     /** "1,000" (Indian grouping) and "1000", with or without ".00". */
-    private fun amountRegex(amount: Int): Regex {
+    private fun amountRegex(amount: Int, loose: Boolean): Regex {
         val plain = amount.toString()
         val grouped = indianGrouping(amount)
         val forms = listOf(plain, grouped).distinct().joinToString("|") { Regex.escape(it) }
-        return Regex("(₹|rs\\.?|inr|debited by|debited for|debited with|amount|amt)\\s*:?\\s*($forms)(\\.00?)?(?![\\d,])")
+        // Text read from an image often garbles "₹" (into "z", "%", "2"…), so there the number alone must stand apart.
+        return if (loose) Regex("(?<![\\d.,])($forms)(\\.00?)?(?![\\d,])")
+        else Regex("(₹|rs\\.?|inr|debited by|debited for|debited with|amount|amt)\\s*:?\\s*($forms)(\\.00?)?(?![\\d,])")
     }
 
     fun indianGrouping(n: Int): String {
@@ -89,11 +91,22 @@ object PaymentScreen {
         return "$rest,$last3"
     }
 
-    fun findUtr(text: String, amount: Int, vpa: String, name: String): String? {
-        val t = text.lowercase()
+    /**
+     * @param loose for text read from a picture (OCR): "₹" may be garbled, and a 12-digit ID may come
+     * out split into groups ("4321 9876 5432").
+     */
+    fun findUtr(text: String, amount: Int, vpa: String, name: String, loose: Boolean = false): String? {
+        var t = text.lowercase()
+        if (loose) {
+            // Re-join a 12-digit ID split into 3- or 4-digit groups.
+            t = Regex("(?<!\\d)(\\d{3,4})[ ](\\d{3,4})[ ](\\d{3,4})(?:[ ](\\d{3}))?(?!\\d)").replace(t) { m ->
+                val joined = m.groupValues.drop(1).joinToString("")
+                if (joined.length == 12) joined else m.value
+            }
+        }
         if (FAILURE.any { t.contains(it) }) return null
         if (SUCCESS.none { t.contains(it) }) return null
-        if (!amountRegex(amount).containsMatchIn(t)) return null
+        if (!amountRegex(amount, loose).containsMatchIn(t)) return null
         // Banks show the payee's registered name ("FRIEND KUMAR"), so any 4+ letter word of the name counts.
         val nameWords = name.lowercase().split(Regex("[^a-z]+")).filter { it.length >= 4 }
         val payeeShown = (vpa.isNotBlank() && t.contains(vpa.lowercase().trim())) ||

@@ -78,6 +78,20 @@
             </intent-filter>
         </receiver>
 
+        <!-- "Share" a UPI receipt to TubeTax to confirm a manual payment. -->
+        <activity
+            android:name=".ReceiptShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="TubeTax: confirm payment"
+            android:theme="@style/Theme.TubeTax.Translucent">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".PayActivity"
             android:excludeFromRecents="true"

@@ -64,6 +64,21 @@ class PayActivity : AppCompatActivity() {
         }
     }
 
+    /** "Check receipt": pick a screenshot / saved receipt of the payment. */
+    private val pickReceipt = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        ReceiptCheck.check(this, uri) { r ->
+            when (r) {
+                is ReceiptCheck.Result.Paid -> {
+                    manualDialog?.dismiss()
+                    Toast.makeText(this, "Payment confirmed. " + Payments.doneMessage(kind, amount), Toast.LENGTH_LONG).show()
+                    finish()
+                }
+                is ReceiptCheck.Result.Rejected -> Toast.makeText(this, r.why, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         kind = intent.getStringExtra(EXTRA_KIND) ?: KIND_PENALTY
@@ -184,9 +199,10 @@ class PayActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER_HORIZONTAL; topMargin = dp(8)
             })
             addView(TextView(this@PayActivity).apply {
-                text = "Google Pay: tap Save QR, then in GPay tap Scan → gallery icon → pick the TubeTax QR.\n" +
+                text = "1. Pay. Google Pay: Save QR, then in GPay tap Scan → gallery icon → pick the TubeTax QR. " +
                     "Any UPI app: copy the UPI ID and pay ₹$amount to it.\n" +
-                    "TubeTax confirms when your bank's SMS arrives." +
+                    "2. Confirm. On the payment receipt tap Share → TubeTax, or tap Check receipt below and pick a " +
+                    "screenshot of it. (A bank SMS also confirms it, if your bank sends one.)" +
                     (if (guardOn) "" else "\n\n⚠️ Notification access is off, so TubeTax can't confirm payments.")
                 textSize = 13f
                 setPadding(0, dp(8), 0, 0)
@@ -207,6 +223,14 @@ class PayActivity : AppCompatActivity() {
                     Toast.makeText(this@PayActivity, "UPI ID copied: ${p.payeeVpa}", Toast.LENGTH_SHORT).show()
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             })
+            addView(com.google.android.material.button.MaterialButton(this@PayActivity).apply {
+                text = "Check receipt"
+                setOnClickListener {
+                    pickReceipt.launch(androidx.activity.result.PickVisualMediaRequest(
+                        ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(6) })
             addView(button("Cancel", false) { manualDialog?.cancel() },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }

@@ -54,6 +54,8 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.google.zxing:core:3.5.3")
+    // On-device text recognition (bundled model, no Google Play services needed) for UPI receipts.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test:runner:1.6.2")

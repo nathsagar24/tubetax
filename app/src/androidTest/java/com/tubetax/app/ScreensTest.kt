@@ -184,6 +184,51 @@ class ScreensTest {
         Prefs(ctx).penalties = emptyList()
     }
 
+    private fun receiptImage(lines: List<String>): android.net.Uri {
+        val bmp = Bitmap.createBitmap(1080, 1500, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawColor(android.graphics.Color.WHITE)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.BLACK; textSize = 56f
+        }
+        lines.forEachIndexed { i, l -> c.drawText(l, 80f, 200f + i * 110f, paint) }
+        val f = File(ctx.cacheDir, "receipt-${System.nanoTime()}.png")
+        FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return android.net.Uri.fromFile(f)
+    }
+
+    private fun checkReceipt(uri: android.net.Uri): ReceiptCheck.Result {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var result: ReceiptCheck.Result? = null
+        inst.runOnMainSync { ReceiptCheck.check(ctx, uri) { r -> result = r; latch.countDown() } }
+        assertTrue("OCR finished", latch.await(30, java.util.concurrent.TimeUnit.SECONDS))
+        return result!!
+    }
+
+    @Test
+    fun c2_paymentConfirmedFromAReceiptPicture() {
+        val today = Usage.today()
+        Prefs(ctx).penalties = listOf(Penalty(today - 4, 999, "due"))
+        Payments.startPending(ctx, PayActivity.KIND_PENALTY, today - 4, 999)
+        val receipt = listOf("Completed", "₹999", "Paid to Friend", "friend@okicici", "UPI transaction ID", "518812345678")
+
+        val wrong = checkReceipt(receiptImage(receipt.map { if (it == "₹999") "₹99" else it }))
+        assertTrue("wrong amount rejected: $wrong", wrong is ReceiptCheck.Result.Rejected)
+        assertEquals(999, Prefs(ctx).totalDueRs)
+
+        val ok = checkReceipt(receiptImage(receipt))
+        assertEquals(ReceiptCheck.Result.Paid("518812345678"), ok)
+        assertEquals(0, Prefs(ctx).totalDueRs)
+
+        // The same receipt can't be used again.
+        Prefs(ctx).penalties = listOf(Penalty(today - 5, 999, "due"))
+        Payments.startPending(ctx, PayActivity.KIND_PENALTY, today - 5, 999)
+        val again = checkReceipt(receiptImage(receipt))
+        assertTrue("reuse rejected: $again", again is ReceiptCheck.Result.Rejected)
+        Payments.clearPending(ctx)
+        Prefs(ctx).penalties = emptyList()
+    }
+
     @Test
     fun c_payingAPenaltyThroughUpiMarksItPaid() {
         val p = Prefs(ctx)

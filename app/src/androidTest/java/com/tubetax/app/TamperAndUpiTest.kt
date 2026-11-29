@@ -145,6 +145,17 @@ class TamperAndUpiTest {
     }
 
     @Test
+    fun readsReceiptTextFromAPicture() {
+        // What text recognition typically returns: "₹" garbled, ID split into groups.
+        val ocr = "Completed\nZ999\nPaid to Friend\nfriend@okicici\nUPI transaction ID\n4321 9876 5432\nGoogle transaction ID CICAgOj"
+        assertEquals("432198765432", PaymentScreen.findUtr(ocr, 999, "friend@okicici", "Friend", loose = true))
+        assertNull("strict mode needs ₹", PaymentScreen.findUtr(ocr, 999, "friend@okicici", "Friend"))
+        assertNull("other amount", PaymentScreen.findUtr(ocr.replace("Z999", "Z9990"), 999, "friend@okicici", "Friend", loose = true))
+        assertNull("other payee", PaymentScreen.findUtr(ocr, 999, "else@ybl", "Someone", loose = true))
+        assertNull("failed", PaymentScreen.findUtr(ocr.replace("Completed", "Payment failed"), 999, "friend@okicici", "Friend", loose = true))
+    }
+
+    @Test
     fun formatsDurations() {
         assertEquals("0m", Fmt.dur(-5))
         assertEquals("45m", Fmt.dur(45 * 60_000L))
