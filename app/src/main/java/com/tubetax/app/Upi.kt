@@ -41,17 +41,35 @@ object Upi {
         return Intent(Intent.ACTION_VIEW, uri)
     }
 
+    data class App(val pkg: String, val label: String)
+
+    private const val GPAY = "com.google.android.apps.nbu.paisa.user"
+
     /**
-     * Intents to try, best first: the plain link (Android shows its app picker),
-     * then the same link aimed at each installed UPI app we know.
-     * Some phones report "nothing handles upi://" for the plain link even with GPay installed.
+     * UPI apps on this phone: whatever Android says handles upi:// links, plus any well-known
+     * UPI app that's installed (some phones report nothing for upi:// even with GPay installed).
+     * Order: the app that last worked first, Google Pay last (it often refuses these payments).
      */
-    fun candidates(ctx: Context, base: Intent): List<Intent> {
+    fun installedApps(ctx: Context, base: Intent, lastWorked: String?): List<App> {
         val pm = ctx.packageManager
-        val installed = KNOWN_APPS.filter {
+        val handlers = try {
+            pm.queryIntentActivities(base, 0).map { it.activityInfo.packageName }
+        } catch (_: Exception) { emptyList() }
+        val known = KNOWN_APPS.filter {
             try { pm.getPackageInfo(it, 0); true } catch (_: PackageManager.NameNotFoundException) { false }
         }
-        return listOf(base) + installed.map { Intent(base).setPackage(it) }
+        val pkgs = (handlers + known).distinct().filter { it != ctx.packageName }
+        val sorted = pkgs.sortedWith(compareBy({ it != lastWorked }, { it == GPAY }))
+        return sorted.map { pkg ->
+            val label = try {
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            } catch (_: Exception) { pkg }
+            App(pkg, when {
+                pkg == lastWorked -> "$label (worked last time)"
+                pkg == GPAY -> "$label (may refuse payments to people)"
+                else -> label
+            })
+        }
     }
 
     data class Result(val success: Boolean, val txnId: String?, val raw: String?)

@@ -10,6 +10,10 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withHint
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -103,6 +107,30 @@ class ScreensTest {
     }
 
     @Test
+    fun c1_failedUpiPaymentCanBePaidManuallyWithUtr() {
+        Prefs(ctx).penalties = listOf(Penalty(Usage.today() - 2, 999, "due")) // fake UPI refuses ₹999
+        ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withText("Pay")).perform(scrollTo(), click())
+            Thread.sleep(3000)
+            onView(withText("Payment didn't go through")).inRoot(isDialog()).check(matches(isDisplayed()))
+            shot("04b_payment_failed")
+            onView(withText("Pay manually")).inRoot(isDialog()).perform(click())
+            Thread.sleep(800)
+            shot("04c_pay_manually")
+            onView(withHint(PayActivity.UTR_HINT)).inRoot(isDialog()).perform(replaceText("12345"))
+            onView(withText("Confirm")).inRoot(isDialog()).perform(click())
+            Thread.sleep(500)
+            assertEquals(999, Prefs(ctx).totalDueRs) // bad UTR rejected
+            onView(withHint(PayActivity.UTR_HINT)).inRoot(isDialog()).perform(replaceText("123456789012"))
+            onView(withText("Confirm")).inRoot(isDialog()).perform(click())
+            Thread.sleep(1500)
+        }
+        val pen = Prefs(ctx).penalties.single()
+        assertEquals("paid_manual", pen.status)
+        assertEquals("123456789012", pen.txnId)
+    }
+
+    @Test
     fun c_payingAPenaltyThroughUpiMarksItPaid() {
         val p = Prefs(ctx)
         p.penalties = listOf(Penalty(Usage.today() - 1, 150, "due"))
@@ -153,7 +181,7 @@ class ScreensTest {
     }
 
     @Test
-    fun f_prepareForYoutubeEndToEnd() {
+    fun z_prepareForYoutubeEndToEnd() {
         // scripts/e2e.sh then opens a stand-in YouTube and expects the block screen after ~1 minute.
         // commit() (not apply()) so it's on disk before the test process is killed.
         ctx.getSharedPreferences("tubetax", Context.MODE_PRIVATE).edit()

@@ -129,6 +129,10 @@ class Prefs(ctx: Context) {
         sp.edit().putString("browserYt", o.toString()).apply()
     }
 
+    var lastUpiPackage: String?
+        get() = sp.getString("lastUpiPkg", null)
+        set(v) = sp.edit().putString("lastUpiPkg", v).apply()
+
     val hasPayee get() = payeeVpa.contains("@")
     val totalDueRs get() = penalties.filter { it.isDue }.sumOf { it.amount }
 }

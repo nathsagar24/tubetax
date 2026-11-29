@@ -83,6 +83,15 @@ class TamperAndUpiTest {
     }
 
     @Test
+    fun validatesUtr() {
+        assertTrue(PayActivity.isValidUtr("123456789012"))
+        assertTrue(PayActivity.isValidUtr(" 432198765432 "))
+        assertFalse(PayActivity.isValidUtr("12345"))
+        assertFalse(PayActivity.isValidUtr("12345678901a"))
+        assertFalse(PayActivity.isValidUtr("1234567890123"))
+    }
+
+    @Test
     fun formatsDurations() {
         assertEquals("0m", Fmt.dur(-5))
         assertEquals("45m", Fmt.dur(45 * 60_000L))

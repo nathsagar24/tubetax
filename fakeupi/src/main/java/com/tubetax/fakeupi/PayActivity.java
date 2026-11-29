@@ -14,8 +14,14 @@ public class PayActivity extends Activity {
         Uri u = getIntent().getData();
         Log.i("FakeUPI", "pay request: " + u);
         String txn = "FAKE" + System.currentTimeMillis();
-        setResult(RESULT_OK, new Intent().putExtra("response",
-                "txnId=" + txn + "&responseCode=00&Status=SUCCESS&txnRef=" + txn));
+        if (u != null && "999.00".equals(u.getQueryParameter("am"))) {
+            // Behave like Google Pay refusing the payment.
+            setResult(RESULT_OK, new Intent().putExtra("response",
+                    "txnId=&responseCode=U30&Status=FAILURE&txnRef=" + txn));
+        } else {
+            setResult(RESULT_OK, new Intent().putExtra("response",
+                    "txnId=" + txn + "&responseCode=00&Status=SUCCESS&txnRef=" + txn));
+        }
         finish();
     }
 }
