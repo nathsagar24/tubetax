@@ -14,8 +14,9 @@ object Insights {
     data class Week(
         val days: List<WeekDay>,
         val totalMs: Long,
-        val appMs: Long,
-        val browserMs: Long,
+        val appMs: Long,          // YouTube app
+        val browserMs: Long,      // YouTube / Instagram in browsers
+        val instagramMs: Long,    // Instagram app
         val daysKept: Int,
         val daysCounted: Int,
         val bankDeltaMs: Long,
@@ -32,16 +33,23 @@ object Insights {
     private val SHORT = DateTimeFormatter.ofPattern("EEE")
     fun dayName(day: Long): String = LocalDate.ofEpochDay(day).format(DAY_FMT)
 
-    /** Today's YouTube split into (app, browser). */
-    fun todaySplit(ctx: Context, today: Long = Usage.today()): Pair<Long, Long> =
-        Usage.youtubeMsForDay(ctx, today) to Prefs(ctx).browserYoutubeMs(today)
+    /** Today's time by where it was spent. */
+    data class Split(val youtubeApp: Long, val browser: Long, val instagram: Long = 0) {
+        val total get() = youtubeApp + browser + instagram
+    }
 
-    fun week(ctx: Context, today: Long = Usage.today(), todayUsed: Pair<Long, Long> = todaySplit(ctx, today)): Week {
+    fun todaySplit(ctx: Context, today: Long = Usage.today()): Split {
+        val apps = Usage.appMsForDay(ctx, today)
+        return Split(apps[Usage.YOUTUBE] ?: 0L, Prefs(ctx).browserYoutubeMs(today),
+            apps.filterKeys { Usage.isInstagram(it) }.values.sum())
+    }
+
+    fun week(ctx: Context, today: Long = Usage.today(), todayUsed: Split = todaySplit(ctx, today)): Week {
         val p = Prefs(ctx)
         val hist = p.history.associateBy { it.day }
         val pens = p.penalties
         val limitNow = p.limitMin * 60_000L
-        var app = 0L; var browser = 0L; var kept = 0; var counted = 0; var bank = 0L
+        var app = 0L; var browser = 0L; var insta = 0L; var kept = 0; var counted = 0; var bank = 0L
         val days = (today - 6..today).map { d ->
             val rec = hist[d]
             val isToday = d == today
@@ -49,12 +57,12 @@ object Insights {
             when {
                 rec != null -> {
                     used = rec.usedMs; within = rec.withinLimit
-                    app += rec.appMs; browser += rec.browserMs; bank += rec.bankDeltaMs; counted++
+                    app += rec.appMs; browser += rec.browserMs; insta += rec.instagramMs; bank += rec.bankDeltaMs; counted++
                     if (within) kept++
                 }
                 isToday -> {
-                    used = todayUsed.first + todayUsed.second; within = used <= limitNow
-                    app += todayUsed.first; browser += todayUsed.second; counted++
+                    used = todayUsed.total; within = used <= limitNow
+                    app += todayUsed.youtubeApp; browser += todayUsed.browser; insta += todayUsed.instagram; counted++
                     if (within) kept++
                 }
                 else -> { used = 0; within = true }
@@ -69,7 +77,7 @@ object Insights {
             WeekDay(d, LocalDate.ofEpochDay(d).format(SHORT), used, kind, isToday)
         }
         val cost = pens.filter { it.day in (today - 6)..today }.sumOf { it.amount }
-        return Week(days, app + browser, app, browser, kept, counted, bank, cost, limitNow)
+        return Week(days, app + browser + insta, app, browser, insta, kept, counted, bank, cost, limitNow)
     }
 
     /** Money paid out this calendar month (penalties, unlocks, fees). */

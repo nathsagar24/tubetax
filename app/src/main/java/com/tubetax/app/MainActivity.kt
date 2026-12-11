@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity() {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Allow notification access")
                 .setMessage("On the next screen, switch on TubeTax.\n\n" +
-                    "TubeTax uses it to see when YouTube is playing in a browser (to count it and pause it at your limit) " +
+                    "TubeTax uses it to see when YouTube or Instagram is playing in a browser (to count it and pause it at your limit) " +
                     "and to confirm manual payments from your bank's SMS. It doesn't store or send your notifications anywhere.\n\n" +
                     "If it's greyed out (\"Restricted setting\"): Settings → Apps → TubeTax → ⋮ menu → " +
                     "\"Allow restricted settings\", then try again.")
@@ -212,7 +212,7 @@ class MainActivity : AppCompatActivity() {
         banner.visibility = if (!p.configured || setupLeft > 0) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.tvSetupBanner).text = when {
             !p.configured -> "Set your rules to start."
-            else -> "$setupLeft setup step${if (setupLeft == 1) "" else "s"} left. TubeTax can't fully guard YouTube yet."
+            else -> "$setupLeft setup step${if (setupLeft == 1) "" else "s"} left. TubeTax can't fully guard YouTube and Instagram yet."
         }
 
         val tvBank = findViewById<TextView>(R.id.tvBank)
@@ -331,6 +331,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCost).text = "₹${w.costRs}"
         findViewById<TextView>(R.id.tvAppTime).text = Fmt.dur(w.appMs)
         findViewById<TextView>(R.id.tvBrowserTime).text = Fmt.dur(w.browserMs)
+        findViewById<TextView>(R.id.tvInstaTime).text = Fmt.dur(w.instagramMs)
     }
 
     private fun legend(id: Int, color: Int) {

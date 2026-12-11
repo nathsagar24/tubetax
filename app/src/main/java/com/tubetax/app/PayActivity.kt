@@ -99,7 +99,7 @@ class PayActivity : AppCompatActivity() {
         return when (kind) {
             KIND_UNLOCK -> "TubeTax unlock $date"
             KIND_UNINSTALL -> "TubeTax uninstall fee"
-            else -> "TubeTax YouTube penalty $date"
+            else -> "TubeTax penalty $date"
         }
     }
 

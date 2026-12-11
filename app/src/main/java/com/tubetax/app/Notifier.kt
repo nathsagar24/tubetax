@@ -15,7 +15,7 @@ object Notifier {
 
     private fun ensureChannel(ctx: Context) {
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "YouTube limit & penalties", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL, "Limits & penalties", NotificationManager.IMPORTANCE_HIGH)
         )
     }
 
@@ -47,7 +47,7 @@ object Notifier {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val why = if (pen.reason == Penalty.TAMPER) "A TubeTax protection was switched off on $date."
-            else "You went over your YouTube limit on $date."
+            else "You went over your YouTube + Instagram limit on $date."
         val text = "$why Tap to send ₹${pen.amount} to $who."
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)

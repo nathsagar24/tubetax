@@ -49,6 +49,15 @@ class TamperAndUpiTest {
         assertFalse(Browser.mentionsYoutube("notyoutube.com"))
         assertFalse(Browser.mentionsYoutube("google.com/search?q=youtube.com"))
         assertFalse(Browser.mentionsYoutube("YouTube Music"))
+        // Instagram in a browser counts toward the same budget.
+        assertTrue(Browser.mentionsLimitedSite("Reel by someone\nwww.instagram.com"))
+        assertTrue(Browser.mentionsLimitedSite("instagram.com"))
+        assertTrue(Browser.mentionsInstagram("m.instagram.com"))
+        assertFalse(Browser.mentionsLimitedSite("notinstagram.com"))
+        assertFalse(Browser.mentionsLimitedSite("google.com/search?q=instagram.com"))
+        assertTrue(Usage.isInstagram("com.instagram.android"))
+        assertTrue(Usage.isInstagram("com.instagram.lite"))
+        assertTrue(Usage.YOUTUBE in Usage.LIMITED_APPS)
     }
 
     @Test

@@ -202,6 +202,21 @@ class LedgerTest {
     }
 
     @Test
+    fun instagramTimeIsRecordedSeparatelyButSharesTheBudget() {
+        val p = Prefs(ctx)
+        p.lastClosedDay = today - 2
+        // 70m in total: 30m Instagram app, 10m in a browser, 30m YouTube app → 10m over the 60m limit.
+        val pens = Ledger.closeFinishedDays(ctx, today, { min(10) }, { min(30) }) { min(70) }
+        assertEquals(1, pens.size)
+        val rec = p.history.single()
+        assertEquals(min(30), rec.instagramMs)
+        assertEquals(min(10), rec.browserMs)
+        assertEquals(min(30), rec.appMs)
+        // Survives a save/load.
+        assertEquals(rec, DayRecord.fromJson(rec.toJson()))
+    }
+
+    @Test
     fun weekAndFeedSummaries() {
         val p = Prefs(ctx)
         val m = 60_000L
@@ -211,7 +226,7 @@ class LedgerTest {
             DayRecord(today - 1, 75 * m, 15 * m, 60 * m, -10 * m),
         )
         p.penalties = listOf(Penalty(today - 1, 100, "due"), Penalty(today - 2, 100, "unlock", "999988887777"))
-        val w = Insights.week(ctx, today, 10 * m to 2 * m)
+        val w = Insights.week(ctx, today, Insights.Split(youtubeApp = 7 * m, browser = 2 * m, instagram = 3 * m))
         assertEquals(7, w.days.size)
         assertEquals(Insights.Kind.KEPT, w.days[3].kind)        // today-3
         assertEquals(Insights.Kind.UNLOCKED, w.days[4].kind)    // today-2
@@ -223,6 +238,7 @@ class LedgerTest {
         assertEquals(200, w.costRs)
         assertEquals((20 + 90 + 75 + 12) * m, w.totalMs)
         assertEquals((5 + 15 + 2) * m, w.browserMs)
+        assertEquals(3 * m, w.instagramMs)
 
         val feed = Insights.feed(ctx)
         assertEquals("Over the limit, unpaid", feed[0].title)

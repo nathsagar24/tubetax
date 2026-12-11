@@ -9,7 +9,7 @@ import android.os.Process
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Measures how long YouTube was on screen, using Android's usage-event log. */
+/** Measures how long YouTube and Instagram were on screen, using Android's usage-event log. */
 object Usage {
     const val YOUTUBE = "com.google.android.youtube"
 
@@ -38,49 +38,66 @@ object Usage {
     fun dayStart(day: Long): Long =
         LocalDate.ofEpochDay(day).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-    /** YouTube on-screen time for a calendar day (up to now, if it's today). */
-    fun youtubeMsForDay(ctx: Context, day: Long): Long {
+    /** Apps whose on-screen time comes out of the shared daily budget. */
+    const val INSTAGRAM = "com.instagram.android"
+    const val INSTAGRAM_LITE = "com.instagram.lite"
+    val LIMITED_APPS = setOf(YOUTUBE, INSTAGRAM, INSTAGRAM_LITE)
+    fun isInstagram(pkg: String?) = pkg == INSTAGRAM || pkg == INSTAGRAM_LITE
+
+    /** Time on screen per limited app for a calendar day (up to now, if it's today). */
+    fun appMsForDay(ctx: Context, day: Long): Map<String, Long> {
         val start = dayStart(day)
         val end = minOf(dayStart(day + 1), System.currentTimeMillis())
-        return youtubeMsBetween(ctx, start, end)
+        return appMsBetween(ctx, start, end)
     }
 
-    fun youtubeMsBetween(ctx: Context, start: Long, end: Long): Long {
-        if (end <= start || !hasAccess(ctx)) return 0
+    /** YouTube app on-screen time for a day. */
+    fun youtubeMsForDay(ctx: Context, day: Long): Long = appMsForDay(ctx, day)[YOUTUBE] ?: 0L
+
+    /** Instagram (and Instagram Lite) on-screen time for a day. */
+    fun instagramMsForDay(ctx: Context, day: Long): Long =
+        appMsForDay(ctx, day).filterKeys { isInstagram(it) }.values.sum()
+
+    /** All limited apps together for a day. */
+    fun limitedAppsMsForDay(ctx: Context, day: Long): Long = appMsForDay(ctx, day).values.sum()
+
+    fun youtubeMsBetween(ctx: Context, start: Long, end: Long): Long = appMsBetween(ctx, start, end)[YOUTUBE] ?: 0L
+
+    fun appMsBetween(ctx: Context, start: Long, end: Long, apps: Set<String> = LIMITED_APPS): Map<String, Long> {
+        if (end <= start || !hasAccess(ctx)) return emptyMap()
         val usm = ctx.getSystemService(UsageStatsManager::class.java)
         // Look back a few hours so a session that started before midnight is caught (and clipped).
         val events = usm.queryEvents(start - LOOKBACK_MS, end)
         val e = UsageEvents.Event()
-        val resumed = HashSet<String>()
-        var openSince = -1L
-        var total = 0L
+        val resumed = HashMap<String, MutableSet<String>>()
+        val openSince = HashMap<String, Long>()
+        val total = HashMap<String, Long>()
 
-        fun close(t: Long) {
-            if (openSince >= 0) {
-                total += maxOf(0L, minOf(t, end) - maxOf(openSince, start))
-                openSince = -1
-            }
+        fun close(pkg: String, t: Long) {
+            val since = openSince.remove(pkg) ?: return
+            total[pkg] = (total[pkg] ?: 0L) + maxOf(0L, minOf(t, end) - maxOf(since, start))
         }
 
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
             val t = e.timeStamp
+            val pkg = e.packageName ?: continue
             when (e.eventType) {
-                RESUMED -> if (e.packageName == YOUTUBE) {
-                    resumed.add(e.className ?: "")
-                    if (openSince < 0) openSince = t
+                RESUMED -> if (pkg in apps) {
+                    resumed.getOrPut(pkg) { HashSet() }.add(e.className ?: "")
+                    if (pkg !in openSince) openSince[pkg] = t
                 }
-                PAUSED, STOPPED -> if (e.packageName == YOUTUBE) {
-                    resumed.remove(e.className ?: "")
-                    if (resumed.isEmpty()) close(t)
+                PAUSED, STOPPED -> if (pkg in apps) {
+                    resumed[pkg]?.remove(e.className ?: "")
+                    if (resumed[pkg].isNullOrEmpty()) close(pkg, t)
                 }
                 SCREEN_OFF, SHUTDOWN -> {
                     resumed.clear()
-                    close(t)
+                    openSince.keys.toList().forEach { close(it, t) }
                 }
             }
         }
-        close(end) // still watching right now
+        openSince.keys.toList().forEach { close(it, end) } // still on screen right now
         return total
     }
 }

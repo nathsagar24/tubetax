@@ -23,16 +23,22 @@ data class TodayStatus(
 object Ledger {
 
     fun closeFinishedDays(ctx: Context): List<Penalty> =
-        closeFinishedDays(ctx, Usage.today(), { Prefs(ctx).browserYoutubeMs(it) }) { youtubeMsForDay(ctx, it) }
+        closeFinishedDays(ctx, Usage.today(), { Prefs(ctx).browserYoutubeMs(it) }, { Usage.instagramMsForDay(ctx, it) }) {
+            youtubeMsForDay(ctx, it)
+        }
 
-    /** App time (from Android's usage log) + browser time (from the guard). */
+    /**
+     * Everything that counts toward the shared budget for a day: YouTube and Instagram apps (from
+     * Android's usage log) + YouTube/Instagram playing in browsers (from the guard).
+     */
     fun youtubeMsForDay(ctx: Context, day: Long): Long =
-        Usage.youtubeMsForDay(ctx, day) + Prefs(ctx).browserYoutubeMs(day)
+        Usage.limitedAppsMsForDay(ctx, day) + Prefs(ctx).browserYoutubeMs(day)
 
     /** Testable core: `usageFor(day)` gives YouTube ms watched on that epoch day. */
     @Synchronized
     fun closeFinishedDays(
-        ctx: Context, today: Long, browserFor: (Long) -> Long = { 0L }, usageFor: (Long) -> Long,
+        ctx: Context, today: Long, browserFor: (Long) -> Long = { 0L }, instagramFor: (Long) -> Long = { 0L },
+        usageFor: (Long) -> Long,
     ): List<Penalty> {
         val p = Prefs(ctx)
         if (!p.configured) return emptyList()
@@ -66,7 +72,8 @@ object Ledger {
                 }
             }
             history.removeAll { it.day == d }
-            history += DayRecord(d, used, minOf(used, browserFor(d)), limit, bank - bankBefore)
+            val browser = minOf(used, browserFor(d))
+            history += DayRecord(d, used, browser, limit, bank - bankBefore, minOf(used - browser, instagramFor(d)))
             p.lastClosedDay = d
             d++
         }

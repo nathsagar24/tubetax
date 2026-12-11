@@ -53,7 +53,7 @@ object Payments {
 
     fun doneMessage(kind: String, amount: Int) = when (kind) {
         PayActivity.KIND_UNINSTALL -> "Paid ₹$amount — you have 10 minutes to uninstall"
-        PayActivity.KIND_UNLOCK -> "Paid ₹$amount — YouTube unlocked for the rest of today"
+        PayActivity.KIND_UNLOCK -> "Paid ₹$amount — YouTube and Instagram unlocked for the rest of today"
         else -> "Penalty of ₹$amount paid"
     }
 }

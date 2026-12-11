@@ -10,7 +10,7 @@
         android:text="0m" android:fontFamily="monospace" android:textStyle="bold"
         android:textSize="56sp" android:textColor="@color/tt_amber" />
     <TextView android:id="@+id/tvBlockTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="12dp" android:text="That's today's YouTube"
+        android:layout_marginTop="12dp" android:text="Time's up for today"
         android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" android:gravity="center" />
     <TextView android:id="@+id/tvBlockInfo" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_marginTop="12dp"

@@ -25,7 +25,7 @@ class BlockActivity : AppCompatActivity() {
         if (s.unlocked || s.remainingMs > 0) { finish(); return }
 
         findViewById<TextView>(R.id.tvBlockInfo).text =
-            "You've watched ${Fmt.dur(s.usedMs)} today. Your allowance was ${Fmt.dur(s.allowanceMs)} " +
+            "You've spent ${Fmt.dur(s.usedMs)} on YouTube and Instagram today. Your allowance was ${Fmt.dur(s.allowanceMs)} " +
                 "(${Fmt.dur(s.limitMs)} daily + ${Fmt.dur(s.bankMs)} saved up)."
 
         val pay = findViewById<Button>(R.id.btnPayUnlock)

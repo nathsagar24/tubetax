@@ -54,16 +54,26 @@ t=$(top_activity); echo "$t"
 check "Wikipedia video keeps playing" '[[ "$t" == *fakebrowser* ]]'
 adb shell am force-stop com.tubetax.fakebrowser; sleep 2
 
+echo "=== Instagram counts toward the same budget ==="
+adb install -r fakeinstagram/build/outputs/apk/debug/fakeinstagram-debug.apk
+adb shell monkey -p com.instagram.android -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep 30
+t=$(top_activity); echo "instagram after 30s: $t"
+adb exec-out screencap -p > "$OUT/10a_instagram_open.png"
+check "Instagram usable while under the limit" '[[ "$t" == *com.instagram.android* ]]'
+adb shell input keyevent KEYCODE_HOME; sleep 1
+
 echo "=== YouTube in a browser counts and gets paused + blocked at the limit ==="
 adb shell am start -W -n com.tubetax.fakebrowser/.PlayActivity --es site m.youtube.com >/dev/null
-sleep 20
-t=$(top_activity); echo "after 20s: $t"
+sleep 15
+t=$(top_activity); echo "browser after 15s: $t"
 adb exec-out screencap -p > "$OUT/11a_browser_youtube_playing.png"
 check "browser YouTube plays while under the limit" '[[ "$t" == *fakebrowser* ]]'
-sleep 55
-t=$(top_activity); echo "after 75s: $t"
+sleep 25
+t=$(top_activity); echo "browser after 40s: $t"
 adb exec-out screencap -p > "$OUT/11b_browser_youtube_blocked.png"
-check "browser YouTube blocked once the 1-minute limit is used" '[[ "$t" == *BlockActivity* ]]'
+# 30 s Instagram + 40 s browser > 60 s: blocked now; browser time alone (40 s) wouldn't be.
+check "blocked after 40s in the browser: Instagram time used the same budget" '[[ "$t" == *BlockActivity* ]]'
 check "browser YouTube was paused" 'adb logcat -d | grep -q "FakeBrowser: paused by controller"'
 check "browser time was recorded" 'prefs | grep -q browserYt'
 adb shell am force-stop com.tubetax.fakebrowser
@@ -80,6 +90,14 @@ if adb shell pm list packages | grep -q "package:com.google.android.youtube$"; t
 else
   echo "FAIL: no YouTube on emulator"; fail=1
 fi
+
+echo "=== Instagram is blocked once the budget is used ==="
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell monkey -p com.instagram.android -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep 8
+t=$(top_activity); echo "instagram again: $t"
+adb exec-out screencap -p > "$OUT/11d_instagram_blocked.png"
+check "Instagram app blocked once the shared budget is used" '[[ "$t" == *BlockActivity* ]]'
 
 echo "=== Switching off a protection costs the uninstall fee ==="
 adb shell cmd notification disallow_listener $LISTENER; sleep 2

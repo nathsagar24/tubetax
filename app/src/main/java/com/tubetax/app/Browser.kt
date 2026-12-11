@@ -23,6 +23,19 @@ object Browser {
         return YT_HOSTS.any { host == it || host.endsWith(".$it") }
     }
 
+    private val INSTA_HOST_IN_TEXT = Regex("(?<![\\w.-])(?:[a-z0-9-]+\\.)*(?:instagram\\.com|instagr\\.am)(?![\\w-])")
+
+    /** Does a media notification / metadata text show an Instagram site? */
+    fun mentionsInstagram(text: String): Boolean = mentionsHost(text.lowercase(), INSTA_HOST_IN_TEXT)
+
+    /** YouTube or Instagram: the sites whose playback counts toward the budget. */
+    fun mentionsLimitedSite(text: String) = mentionsYoutube(text) || mentionsInstagram(text)
+
+    private fun mentionsHost(t: String, re: Regex) = re.findAll(t).any { m ->
+        val before = t.substring(0, m.range.first)
+        !before.endsWith("=") && !before.endsWith("q=")
+    }
+
     /** Does a media notification / metadata text show a YouTube site? */
     fun mentionsYoutube(text: String): Boolean {
         val t = text.lowercase()

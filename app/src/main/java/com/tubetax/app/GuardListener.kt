@@ -25,8 +25,8 @@ import androidx.core.app.NotificationManagerCompat
  * TubeTax's guard. Uses notification access (not accessibility, which UPI apps refuse to work alongside).
  *
  * Every 3 s while the screen is on:
- *  - YouTube app in front?  (from Android's usage events)
- *  - YouTube playing in a browser?  (from media sessions + their notifications showing a youtube.com site)
+ *  - YouTube or Instagram app in front?  (from Android's usage events)
+ *  - YouTube or Instagram playing in a browser?  (media sessions + their notifications showing the site)
  *    → that playback time is added to today's total.
  *  - At zero allowance (strict mode): pause the video and put the time's-up screen in front.
  *
@@ -101,12 +101,12 @@ class GuardListener : NotificationListenerService() {
         lastTick = now
 
         val sessions = mediaControllers()
-        val browserYt = sessions.filter { it.packageName != Usage.YOUTUBE && isPlaying(it) && showsYoutube(it) }
+        val browserYt = sessions.filter { it.packageName !in Usage.LIMITED_APPS && isPlaying(it) && showsLimitedSite(it) }
         if (browserYt.isNotEmpty() && dt > 0) p.addBrowserYoutubeMs(Usage.today(), dt)
 
-        val appInFront = foreground == Usage.YOUTUBE
+        val appInFront = foreground in Usage.LIMITED_APPS
         if (appInFront || browserYt.isNotEmpty()) {
-            val ytApp = sessions.filter { it.packageName == Usage.YOUTUBE && isPlaying(it) }
+            val ytApp = sessions.filter { it.packageName in Usage.LIMITED_APPS && isPlaying(it) }
             checkLimit(browserYt + ytApp, if (browserYt.isNotEmpty()) "browser" else "app")
         }
     }
@@ -150,15 +150,15 @@ class GuardListener : NotificationListenerService() {
 
     private fun isPlaying(c: MediaController) = c.playbackState?.state == PlaybackState.STATE_PLAYING
 
-    /** Does this (non-YouTube-app) media session belong to a YouTube page? */
-    private fun showsYoutube(c: MediaController): Boolean {
+    /** Does this browser media session belong to a YouTube or Instagram page? */
+    private fun showsLimitedSite(c: MediaController): Boolean {
         val sb = StringBuilder()
         c.metadata?.let { md ->
             for (k in md.keySet()) md.getString(k)?.let { sb.append(it).append('\n') }
         }
         val notifs = try { activeNotifications } catch (_: Exception) { null } ?: emptyArray()
         for (n in notifs) if (n.packageName == c.packageName) sb.append(notificationText(n.notification)).append('\n')
-        return Browser.mentionsYoutube(sb.toString())
+        return Browser.mentionsLimitedSite(sb.toString())
     }
 
     private fun checkLimit(playing: List<MediaController>, where: String) {
@@ -179,14 +179,14 @@ class GuardListener : NotificationListenerService() {
                     showBlockScreen(where)
                 } else if (p.warnedOverDay != day) {
                     p.warnedOverDay = day
-                    Notifier.simple(this, 2, "You're over today's YouTube allowance",
+                    Notifier.simple(this, 2, "You're over today's YouTube + Instagram allowance",
                         "Your saved-up minutes are used too, so today will cost ₹${p.penaltyRs}.")
                 }
             }
             s.remainingMs <= 5 * 60_000L && p.warned5Day != day -> {
                 p.warned5Day = day
-                Notifier.simple(this, 1, "5 minutes of YouTube left",
-                    "After that, ${if (p.strict) "YouTube gets paused and blocked (app and browser)" else "you owe ₹${p.penaltyRs}"}.")
+                Notifier.simple(this, 1, "5 minutes of YouTube + Instagram left",
+                    "After that, ${if (p.strict) "YouTube and Instagram get paused and blocked (apps and browser)" else "you owe ₹${p.penaltyRs}"}.")
             }
         }
     }
@@ -200,7 +200,7 @@ class GuardListener : NotificationListenerService() {
             startActivity(Intent(this, BlockActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
         } else {
-            Notifier.simple(this, 4, "YouTube time's up for today",
+            Notifier.simple(this, 4, "Time's up for YouTube and Instagram today",
                 "Allow \"Display over other apps\" for TubeTax so it can show the block screen.")
         }
     }

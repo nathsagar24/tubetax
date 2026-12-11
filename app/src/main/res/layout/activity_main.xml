@@ -174,6 +174,13 @@
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="6dp" android:orientation="horizontal">
                         <TextView style="@style/TT.Body" android:layout_width="0dp" android:layout_weight="1"
+                            android:layout_height="wrap_content" android:text="Instagram app" />
+                        <TextView android:id="@+id/tvInstaTime" style="@style/TT.Mono" android:textStyle="normal"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp" android:orientation="horizontal">
+                        <TextView style="@style/TT.Body" android:layout_width="0dp" android:layout_weight="1"
                             android:layout_height="wrap_content" android:text="Browsers" />
                         <TextView android:id="@+id/tvBrowserTime" style="@style/TT.Mono" android:textStyle="normal"
                             android:layout_width="wrap_content" android:layout_height="wrap_content" />
@@ -202,7 +209,7 @@
                     android:text="1. Grant usage access" />
                 <Button android:id="@+id/btnAccess" style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="2. Allow notification access (counts YouTube in browsers)" />
+                    android:text="2. Allow notification access (counts YouTube and Instagram in browsers)" />
                 <Button android:id="@+id/btnOverlay" style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:text="3. Allow display over other apps (time's-up screen)" />
@@ -223,7 +230,7 @@
                         android:textColor="#B45309" />
                 <com.google.android.material.textfield.TextInputLayout
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" android:hint="Daily YouTube limit (minutes)">
+                    android:layout_marginTop="8dp" android:hint="Daily limit for YouTube + Instagram (minutes)">
                     <com.google.android.material.textfield.TextInputEditText android:id="@+id/etLimit"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
@@ -252,7 +259,7 @@
                 <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swStrict"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Strict mode: block YouTube at the limit (pay the penalty to unlock)" />
+                    android:text="Strict mode: block YouTube and Instagram at the limit (pay the penalty to unlock)" />
 
                 <TextView style="@style/TT.CardTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="20dp" android:text="Who gets the money" />
