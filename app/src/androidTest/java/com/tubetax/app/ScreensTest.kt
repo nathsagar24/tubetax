@@ -144,6 +144,9 @@ class ScreensTest {
 
         val today = Usage.today()
         Prefs(ctx).penalties = listOf(Penalty(today - 2, 999, "due")) // fake UPI refuses ₹999
+        // Let the restarted guard settle; launching during that can leave the scenario without a state.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        Thread.sleep(1500)
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(withText("Pay")).perform(scrollTo(), click())
             Thread.sleep(3000)
