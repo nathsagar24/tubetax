@@ -9,7 +9,7 @@ import android.os.Process
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Measures how long YouTube and Instagram were on screen, using Android's usage-event log. */
+/** Measures how long YouTube, Instagram and Netflix were on screen, using Android's usage-event log. */
 object Usage {
     const val YOUTUBE = "com.google.android.youtube"
 
@@ -41,7 +41,8 @@ object Usage {
     /** Apps whose on-screen time comes out of the shared daily budget. */
     const val INSTAGRAM = "com.instagram.android"
     const val INSTAGRAM_LITE = "com.instagram.lite"
-    val LIMITED_APPS = setOf(YOUTUBE, INSTAGRAM, INSTAGRAM_LITE)
+    const val NETFLIX = "com.netflix.mediaclient"
+    val LIMITED_APPS = setOf(YOUTUBE, INSTAGRAM, INSTAGRAM_LITE, NETFLIX)
     fun isInstagram(pkg: String?) = pkg == INSTAGRAM || pkg == INSTAGRAM_LITE
 
     /** Time on screen per limited app for a calendar day (up to now, if it's today). */
@@ -57,6 +58,9 @@ object Usage {
     /** Instagram (and Instagram Lite) on-screen time for a day. */
     fun instagramMsForDay(ctx: Context, day: Long): Long =
         appMsForDay(ctx, day).filterKeys { isInstagram(it) }.values.sum()
+
+    /** Netflix app on-screen time for a day. */
+    fun netflixMsForDay(ctx: Context, day: Long): Long = appMsForDay(ctx, day)[NETFLIX] ?: 0L
 
     /** All limited apps together for a day. */
     fun limitedAppsMsForDay(ctx: Context, day: Long): Long = appMsForDay(ctx, day).values.sum()

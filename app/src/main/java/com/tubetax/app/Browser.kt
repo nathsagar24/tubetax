@@ -28,8 +28,13 @@ object Browser {
     /** Does a media notification / metadata text show an Instagram site? */
     fun mentionsInstagram(text: String): Boolean = mentionsHost(text.lowercase(), INSTA_HOST_IN_TEXT)
 
-    /** YouTube or Instagram: the sites whose playback counts toward the budget. */
-    fun mentionsLimitedSite(text: String) = mentionsYoutube(text) || mentionsInstagram(text)
+    private val NETFLIX_HOST_IN_TEXT = Regex("(?<![\\w.-])(?:[a-z0-9-]+\\.)*netflix\\.com(?![\\w-])")
+
+    /** Does a media notification / metadata text show the Netflix site? */
+    fun mentionsNetflix(text: String): Boolean = mentionsHost(text.lowercase(), NETFLIX_HOST_IN_TEXT)
+
+    /** YouTube, Instagram or Netflix: the sites whose playback counts toward the budget. */
+    fun mentionsLimitedSite(text: String) = mentionsYoutube(text) || mentionsInstagram(text) || mentionsNetflix(text)
 
     private fun mentionsHost(t: String, re: Regex) = re.findAll(t).any { m ->
         val before = t.substring(0, m.range.first)

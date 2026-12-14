@@ -1,14 +1,14 @@
-# TubeTax — a YouTube budget with a UPI penalty
+# TubeTax — a YouTube, Instagram & Netflix budget with a UPI penalty
 
 [![Watch the TubeTax demo (3:47)](docs/demo-poster.jpg)](docs/TubeTax-demo.mp4)
 
 **[▶ Watch the demo (3:47)](docs/TubeTax-demo.mp4)**: install, setup, rules, YouTube blocked in a browser, paying to unlock, Pay by QR, and uninstall protection, filmed on an Android 14 emulator. The APK and this video are also attached to every [release](../../releases/latest).
 
 ## How it works
-- **Daily limit**: you get N minutes of YouTube a day.
+- **Daily limit**: you get N minutes a day, shared across YouTube, Instagram (incl. Lite) and Netflix.
 - **Rollover**: minutes you don't use are saved (capped, default 300 min) and added to later days.
 - **Penalty**: go over the limit with no saved minutes to cover it and that day costs a fixed amount (₹), paid by UPI to the person you chose.
-- **Browsers count too**: YouTube *playing* in any browser (Chrome, Samsung Internet, Firefox, …) is counted from the browser's media session and added to the same daily total.
+- **Browsers count too**: youtube.com, instagram.com or netflix.com *playing* in any browser (Chrome, Samsung Internet, Firefox, …) is counted from the browser's media session and added to the same daily total.
 - **Strict mode** (default): at zero, the video is paused and a block screen offers "Pay ₹X & unlock today" (unlimited for the rest of the day). **Honour mode**: nothing is blocked; the penalty becomes due when the day ends.
 - **No cheating mid-binge**: after first setup, every settings change (limit, penalty, mode, uninstall fee, payee) applies from tomorrow.
 - **Uninstall**: blocked by device admin; "Uninstall TubeTax…" in the app charges the uninstall fee (+ unpaid penalties) and opens a 10-minute window.

@@ -58,6 +58,12 @@ class TamperAndUpiTest {
         assertTrue(Usage.isInstagram("com.instagram.android"))
         assertTrue(Usage.isInstagram("com.instagram.lite"))
         assertTrue(Usage.YOUTUBE in Usage.LIMITED_APPS)
+        // Netflix too: app and website.
+        assertTrue(Usage.NETFLIX in Usage.LIMITED_APPS)
+        assertTrue(Browser.mentionsLimitedSite("Stranger Things\nwww.netflix.com"))
+        assertTrue(Browser.mentionsNetflix("netflix.com"))
+        assertFalse(Browser.mentionsLimitedSite("notnetflix.com"))
+        assertFalse(Browser.mentionsLimitedSite("google.com/search?q=netflix.com"))
     }
 
     @Test

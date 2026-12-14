@@ -99,6 +99,15 @@ t=$(top_activity); echo "instagram again: $t"
 adb exec-out screencap -p > "$OUT/11d_instagram_blocked.png"
 check "Instagram app blocked once the shared budget is used" '[[ "$t" == *BlockActivity* ]]'
 
+echo "=== Netflix is blocked once the budget is used ==="
+adb install -r fakenetflix/build/outputs/apk/debug/fakenetflix-debug.apk
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell monkey -p com.netflix.mediaclient -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep 8
+t=$(top_activity); echo "netflix: $t"
+adb exec-out screencap -p > "$OUT/11e_netflix_blocked.png"
+check "Netflix app blocked once the shared budget is used" '[[ "$t" == *BlockActivity* ]]'
+
 echo "=== Switching off a protection costs the uninstall fee ==="
 adb shell cmd notification disallow_listener $LISTENER; sleep 2
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 35
